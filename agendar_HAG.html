@@ -703,6 +703,34 @@ function hojeSP(){
 function dataBR(iso){var d=new Date(iso+'T12:00:00');
   return DIAS[d.getDay()]+', '+d.getDate()+' de '+MESES[d.getMonth()];}
 function hhmm(t){return String(t||'').slice(0,5);}
+/* HAG_DESLOCAMENTO_v1 (30/11/2026). Pedido do Dr. Henrique: com a quarta online abrindo as 15:15, o horario
+   das 15:15 so pode aparecer quando a manha em Pinheiros terminar a tempo do deslocamento. A regra ja
+   existia na tabela (agenda_regras.depende_de_local + intervalo_apos_min = 120 min) mas nenhum codigo a
+   aplicava: ficava garantida so porque o online comecava as 16:00. Vale nos dois sentidos:
+   1) a raia que depende de outro local (online da quarta, depende de Pinheiros) comeca so depois do fim
+      do ultimo atendimento la mais o deslocamento;
+   2) o local de origem (Pinheiros) nao aceita atendimento que termine tarde demais para o primeiro
+      atendimento ja marcado na raia dependente.
+   O servidor (hag_reservar_horario) faz a mesma conta e recusa. */
+function _cabeDeslocamento(iso, rg, x, tipo){
+  var S=window.HAGAgendaSlots, t=S.TIPOS[tipo]||S.TIPOS.retorno;
+  var ini=S.paraMin(x.hora); if(ini==null) return true;
+  var fim=x.fim ? S.paraMin(x.fim) : ini+t.paciente;
+  var dow=new Date(iso+'T12:00:00').getDay(), oc=OCUP[iso]||[];
+  if(rg.depende_de_local && +rg.intervalo_apos_min>0){
+    for(var i=0;i<oc.length;i++){
+      if(oc[i].local===rg.depende_de_local && S.paraMin(oc[i].fim)+(+rg.intervalo_apos_min)>ini) return false;
+    }
+  }
+  for(var j=0;j<REGRAS.length;j++){
+    var d=REGRAS[j];
+    if(d.dia_semana!==dow || d.depende_de_local!==rg.local || !(+d.intervalo_apos_min>0)) continue;
+    for(var k=0;k<oc.length;k++){
+      if(oc[k].local===d.local && fim+(+d.intervalo_apos_min)>S.paraMin(oc[k].inicio)) return false;
+    }
+  }
+  return true;
+}
 function el(html){window.HAG_CONFIRMA_PEND=false; /* HAG_CONFIRMA_OU_AVISA_v1: qualquer tela nova desarma o aviso */
   var t=document.getElementById('tela');t.innerHTML=html;return t;}
 /* HAG_CONFIRMA_OU_AVISA_v1: sair da pagina parado na tela "Confirmar horario" pede confirmacao */
@@ -947,8 +975,8 @@ function tiraOMeuHorario(){
 
 function carregarAgenda(){
   Promise.all([
-    rest('agenda_regras?ativo=eq.true&select=dia_semana,local,modalidade,hora_inicio,hora_fim,limite,prioridade,encurta_final_min&order=prioridade'),
-    rest('v_agenda_ocupacao?data=gte.'+JANELA.inicio+'&data=lte.'+JANELA.fim+'&select=data,hora_inicio,hora_fim,tipo'),
+    rest('agenda_regras?ativo=eq.true&select=dia_semana,local,modalidade,hora_inicio,hora_fim,limite,prioridade,encurta_final_min,depende_de_local,intervalo_apos_min&order=prioridade'), /* HAG_DESLOCAMENTO_v1 */
+    rest('v_agenda_ocupacao?data=gte.'+JANELA.inicio+'&data=lte.'+JANELA.fim+'&select=data,hora_inicio,hora_fim,tipo,local'), /* HAG_DESLOCAMENTO_v1 */
     /* HAG_AGENDA_BLOQUEIO_v1: se a leitura falhar, segue sem bloqueio; o servidor recusa mesmo assim */
     rest('agenda_bloqueios?data=gte.'+JANELA.inicio+'&data=lte.'+JANELA.fim+'&select=data,local').catch(function(){ return []; }),
     /* HAG_ABERTURA_EXTRA_v1: horario extra de um dia (ex.: 07/11 as 10h). Se a leitura falhar, segue sem extra. */
@@ -966,7 +994,7 @@ function carregarAgenda(){
       if(!b.local) x.todos=true; else x.locais.push(b.local);
     });
     (rs[1]||[]).forEach(function(o){
-      (OCUP[o.data]=OCUP[o.data]||[]).push({inicio:hhmm(o.hora_inicio),fim:hhmm(o.hora_fim),tipo:o.tipo||'retorno'});
+      (OCUP[o.data]=OCUP[o.data]||[]).push({inicio:hhmm(o.hora_inicio),fim:hhmm(o.hora_fim),tipo:o.tipo||'retorno',local:String(o.local||'').toLowerCase()});
     });
     tiraOMeuHorario();
     /* HAG_MODALIDADE_CICLO_v1: a modalidade vem RESOLVIDA do servidor, ja
@@ -1023,6 +1051,7 @@ function diasOfertados(modalidade){
         if(MODO==='remarcar' && REM && REM.atual && iso===REM.atual.data){
           hs=hs.filter(function(x){ return x.hora!==hhmm(REM.atual.inicio); });
         }
+        hs=hs.filter(function(x){ return _cabeDeslocamento(iso, rg, x, tipo); }); /* HAG_DESLOCAMENTO_v1 */
         if(DEMO && iso===hojeSP()){ /* HAG_AGENDA_VISAO_DR_v1: hoje so mostra o que ainda nao passou */
           var _ag=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());
           hs=hs.filter(function(x){ return x.hora>_ag; });
@@ -1790,9 +1819,9 @@ window.HAGpg={
 };
 
 function carregarAgendaENotificar(nota){
-  rest('v_agenda_ocupacao?data=gte.'+JANELA.inicio+'&data=lte.'+JANELA.fim+'&select=data,hora_inicio,hora_fim,tipo')
+  rest('v_agenda_ocupacao?data=gte.'+JANELA.inicio+'&data=lte.'+JANELA.fim+'&select=data,hora_inicio,hora_fim,tipo,local') /* HAG_DESLOCAMENTO_v1 */
   .then(function(oc){
-    OCUP={};(oc||[]).forEach(function(o){(OCUP[o.data]=OCUP[o.data]||[]).push({inicio:hhmm(o.hora_inicio),fim:hhmm(o.hora_fim),tipo:o.tipo||'retorno'});});
+    OCUP={};(oc||[]).forEach(function(o){(OCUP[o.data]=OCUP[o.data]||[]).push({inicio:hhmm(o.hora_inicio),fim:hhmm(o.hora_fim),tipo:o.tipo||'retorno',local:String(o.local||'').toLowerCase()});});
     tiraOMeuHorario();
     telaEscolha(nota);
   });
