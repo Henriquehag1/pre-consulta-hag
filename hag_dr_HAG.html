@@ -1518,10 +1518,28 @@ function centralLibera(pid, nome, v){
 /* HAG_CENTRAL_EXAMES_v1: exames que os pacientes enviaram pela central nos últimos 7 dias */
 function examesEnviadosHtml(){
   var d7 = new Date(Date.now() - 7 * 864e5).toISOString();
-  return api('documentos?select=id,patient_id,patient_nome,data_ingestao,observacoes,caminho_icloud&subcategoria=eq.enviado&data_ingestao=gte.' + encodeURIComponent(d7) + '&order=data_ingestao.desc&limit=20').then(function(l){
+  /* HAG_DR_ABRIR_EXAME_v1 (01/12/2026): pedido do Dr. ("abrir por ali mesmo os exames que os pacientes enviam, como o da Lais").
+     O PDF enviado pela Central fica no Storage (documentos-paciente, caminho_storage); o botao Abrir gera um link de 5 min. */
+  return api('documentos?select=id,patient_id,patient_nome,data_ingestao,data_prescricao,observacoes,caminho_icloud,caminho_storage&subcategoria=eq.enviado&data_ingestao=gte.' + encodeURIComponent(d7) + '&order=data_ingestao.desc&limit=20').then(function(l){
     l = l || []; if(!l.length) return '';
-    return '<h2>Exames enviados pela central</h2>' + l.map(function(x){ return '<div class="card row" data-pac="' + esc(x.patient_id) + '" data-nome="' + esc(x.patient_nome || '') + '"><div class="q"><div class="nome">' + esc(x.patient_nome || '') + '</div><div class="sub">' + dm(x.data_ingestao) + (x.observacoes ? ' · ' + esc(x.observacoes) : '') + (x.caminho_icloud ? ' · arquivado no Mac' : ' · chegando no Mac') + '</div></div><span class="chev">›</span></div>'; }).join('');
+    return '<h2>Exames enviados pela central</h2>' + l.map(function(x){ return '<div class="card row" data-pac="' + esc(x.patient_id) + '" data-nome="' + esc(x.patient_nome || '') + '"><div class="q"><div class="nome">' + esc(x.patient_nome || '') + '</div><div class="sub">enviado ' + dm(x.data_ingestao) + (x.data_prescricao ? ' · exame de ' + dm(x.data_prescricao) : '') + (x.observacoes ? ' · ' + esc(x.observacoes) : '') + (x.caminho_icloud ? ' · arquivado no Mac' : ' · chegando no Mac') + '</div></div>'
+      + (x.caminho_storage ? '<button class="pri" style="margin-left:8px;white-space:nowrap" data-docabre="' + esc(x.caminho_storage) + '">Abrir</button>' : '<span class="chev">›</span>') + '</div>'; }).join('');
   }).catch(function(){ return ''; });
+}
+/* HAG_DR_ABRIR_EXAME_v1: a janela abre no toque (o iPhone bloqueia janela aberta depois de esperar a rede) e
+   recebe o endereco quando o link assinado chega. Sem janela, mostra um botao para tocar de novo. */
+function abreDocStorage(caminho){
+  if(!caminho) return;
+  var w = null; try{ w = window.open('', '_blank'); }catch(e){ w = null; }
+  fetch(URL_ + '/storage/v1/object/sign/documentos-paciente/' + caminho.split('/').map(encodeURIComponent).join('/'),
+        { method:'POST', headers:{ apikey:KEY, Authorization:'Bearer ' + (token() || KEY), 'Content-Type':'application/json' }, body: JSON.stringify({ expiresIn: 300 }) })
+    .then(function(r){ return r.json().then(function(j){ if(!r.ok || !j.signedURL) throw new Error(j.message || j.error || ('HTTP ' + r.status)); return j; }); })
+    .then(function(j){
+      var u = URL_ + '/storage/v1' + (j.signedURL.charAt(0) === '/' ? '' : '/') + j.signedURL;
+      if(w && !w.closed){ w.location.href = u; return; }
+      folha('Exame', '<div class="acoes"><a class="pri" style="text-decoration:none;display:inline-block;padding:10px 16px;border-radius:10px" href="' + esc(u) + '" target="_blank" rel="noopener">Abrir o PDF</a></div><div class="meta" style="margin-top:8px">O link vale por 5 minutos.</div>');
+    })
+    .catch(function(e){ if(w && !w.closed) w.close(); aviso('Não abriu: ' + e.message, true); });
 }
 /* HAG_DR_LIBERAR_APPS_v1 (12/11/2026). Pedido do Dr.: escolher pelo HAG Dr o que liberar do HAG Treino e do HAG Cozinha
    para cada paciente. Mesmas tabelas e regras dos painéis (treino_catalogo_acesso; cozinha_selecao), só o que já está
@@ -1836,6 +1854,7 @@ document.addEventListener('click', function(e){
   if((a = t.closest('[data-encerra]'))){ var en = a.getAttribute('data-encerra').split('|'), dd = DESF[en[0]] || {};
     if(!confirm('Encerrar o ciclo de ' + (dd.patient_nome || 'paciente') + (en[1] === 'a_pedido' ? ' a pedido?' : ' sem renovação?'))) return;
     a.disabled = true; desfAcao('hag_encerrar_ciclo', { p_ciclo_id: en[0], p_motivo: en[1], p_obs: 'Encerrado pelo Dr. no HAG Dr.', p_origem: 'dr' }); return; }
+  if((a = t.closest('[data-docabre]'))){ abreDocStorage(a.getAttribute('data-docabre')); return; }   /* HAG_DR_ABRIR_EXAME_v1 */
   if((a = t.closest('[data-pac]'))){ pacienteCiclo(a.getAttribute('data-pac'), a.getAttribute('data-nome')); return; }
   if((a = t.closest('[data-prop]'))){ propostaDet(a.getAttribute('data-prop'), a.getAttribute('data-nome')); return; }
   if((a = t.closest('[data-conv]'))){ var cv = a.getAttribute('data-conv').split('|'); detalhe('propostas', cv[0], a.getAttribute('data-nome'), cv[1]); return; }
