@@ -841,7 +841,9 @@ function blocoPend(){
   var vis = l.filter(function(p){ return p.nivel !== 'baixa'; }).slice(0, 4);
   var nA = l.filter(function(p){ return p.nivel === 'alta'; }).length;
   var h = '<h2>Pendências' + (nA ? ' · <span style="color:var(--verm)">' + nA + (nA > 1 ? ' pedem' : ' pede') + ' atenção</span>' : '') + '</h2>';
-  h += (vis.length ? vis : l.slice(0, 2)).map(function(p, i){ return pendRow(p, l.indexOf(p)); }).join('');
+  /* HAG_DR_PENDENCIA_ACOES_v1 (01/12/2026): era l.indexOf(p), posicao na lista ORDENADA, e abrePend le PEND (ordem original).
+     O toque em "rotina do Mac" abria os check-ins e "nota a pedir" abria prontuarios: parecia nao abrir nada. */
+  h += (vis.length ? vis : l.slice(0, 2)).map(function(p){ return pendRow(p, PEND.indexOf(p)); }).join('');
   if(l.length > vis.length) h += '<div class="acoes" style="margin:-2px 0 6px"><button data-pendtodas>Ver todas (' + l.length + ')</button></div>';
   return h;
 }
@@ -869,11 +871,53 @@ function abrePend(i){
   if(a === 'vendas_sem_receita'){
     corpo += it.map(function(x){ return li(dm(x.data) + ' · ' + (x.metodo === 'pix' ? 'Pix' : 'cartão ' + (x.parcelas > 1 ? x.parcelas + 'x' : 'à vista')), esc(x.comprador || 'sem nome do comprador') + (x.liquido != null ? ' · líquido <span class="din">' + brl(x.liquido) + '</span>' : ''), brl(x.valor), true); }).join('')
       + '<div class="msg">Diga de quem foi cada venda e o que foi vendido: a receita entra no HAG OS e a nota pode ser pedida. Use "Mandar para a Daniela" ou lance no Financeiro do Mac.</div>'
-      + '<div class="acoes"><button class="pri" data-dani-pend="' + i + '">Pedir à Daniela para identificar</button></div>';
+      + '<div class="acoes"><button class="pri" data-dani-pend="' + i + '">Pedir à Daniela para identificar</button>'
+      + (it.length && it.every(function(x){ return x.id; }) ? '<button data-venda-ok="' + i + '">Já está lançada, dar ok</button>' : '') + '</div>'
+      + '<div class="meta" style="margin-top:8px">"Dar ok" só tira o aviso: use quando a venda já está no HAG OS de outro jeito (por exemplo, dividida em várias notas).</div>';
+  } else if(a === 'despesa_conta'){   /* HAG_DR_PENDENCIA_ACOES_v1: escolher a conta ali mesmo */
+    var OPC = [['infinitepay_pj','InfinitePay PJ'],['cartao_credito','Cartão de crédito'],['santander_pf','Santander PF'],['outra_conta_pj','Outra conta PJ'],['outra_conta_pf','Outra conta PF']];
+    corpo += it.map(function(x){ return '<div class="li"><div class="q"><div class="nome" style="font-weight:500">' + esc(x.nome || x.fornecedor || '') + '</div><div class="sub">' + dm(x.data) + ' · <span class="din">' + brl(x.valor) + '</span></div>'
+      + '<div class="campo" style="margin-top:6px"><select data-desp-conta="' + esc(x.id) + '"><option value="">De qual conta saiu?</option>' + OPC.map(function(o){ return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join('') + '</select></div></div></div>'; }).join('')
+      + '<div class="acoes"><button class="pri" data-desp-salva="' + i + '">Salvar as contas escolhidas</button></div>';
   } else {
     corpo += it.map(function(x){ return li(esc(x.nome || x.fornecedor || ''), dm(x.data || x.vencimento), x.valor != null ? brl(x.valor) : null, true); }).join('') || '<div class="vazio">Sem detalhe.</div>';
   }
   folha(p.titulo, corpo);
+}
+
+/* HAG_DR_PENDENCIA_ACOES_v1 (01/12/2026): pedido do Dr.: "as pendencias no hag dr ter a opcao de o que fazer com
+   cada uma, ja com a opcao que faca tudo", inclusive so dar ok (Juliana Pacini: nao vai assinar). */
+function pendRecarrega(){ return carregaPend().then(function(){ if(typeof ABA !== 'undefined' && ABA === 'mim') abaMim(); }); }
+function pendPrAssinei(id){
+  if(!confirm('Marcar este prontuário como assinado? Use só se você já assinou o PDF.')) return;
+  rpc('marcar_assinado', { p_consulta_id: id, p_obs: 'Marcado como assinado pelo Dr. no HAG Dr em ' + new Date().toLocaleString('pt-BR') })
+    .then(function(r){ if(r && r.ok === false) throw new Error(r.erro || 'não marcou'); aviso('Marcado como assinado'); return pendRecarrega(); })
+    .then(function(){ prontuarios(); }).catch(function(e){ aviso('Não marcou: ' + e.message, true); });
+}
+function pendPrDispensa(ids){
+  ids = (ids || []).filter(Boolean); if(!ids.length) return;
+  if(!confirm(ids.length > 1 ? 'Dar ok em ' + ids.length + ' prontuários sem assinar? Eles saem da lista de pendências.' : 'Dar ok sem assinar? O prontuário sai da lista de pendências.')) return;
+  var linhas = ids.map(function(id){ return { consulta_id: id, motivo: 'Dispensada pelo Dr. no HAG Dr em ' + new Date().toLocaleDateString('pt-BR') + ': não vai assinar', por: DR }; });
+  api('assinatura_dispensada?on_conflict=consulta_id', { method:'POST', headers:{ Prefer:'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(linhas) })
+    .then(function(){ aviso(ids.length > 1 ? 'Ok dado em ' + ids.length : 'Ok dado'); return pendRecarrega(); })
+    .then(function(){ prontuarios(); }).catch(function(e){ aviso('Não deu ok: ' + e.message, true); });
+}
+function pendVendaOk(i){
+  var p = (PEND || [])[i] || {}, it = (p.itens || []).filter(function(x){ return x.id; });
+  if(!it.length) return;
+  if(!confirm('Dar ok em ' + (it.length > 1 ? it.length + ' vendas' : 'esta venda') + '? O aviso some; nada é lançado.')) return;
+  Promise.all(it.map(function(x){ return api('ip_vendas?id=eq.' + encodeURIComponent(x.id), { method:'PATCH', headers:{ Prefer:'return=minimal' },
+      body: JSON.stringify({ conferida_em: agoraISO(), conferida_obs: 'ok do Dr. no HAG Dr: já lançada' }) }); }))
+    .then(function(){ aviso('Ok dado'); fechaFolha(); return pendRecarrega(); })
+    .catch(function(e){ aviso('Não deu ok: ' + e.message, true); });
+}
+function pendDespSalva(){
+  var sel = [].slice.call(document.querySelectorAll('[data-desp-conta]')).filter(function(x){ return x.value; });
+  if(!sel.length){ aviso('Escolha a conta de pelo menos uma', true); return; }
+  Promise.all(sel.map(function(x){ return api('despesas?id=eq.' + encodeURIComponent(x.getAttribute('data-desp-conta')), { method:'PATCH', headers:{ Prefer:'return=minimal' },
+      body: JSON.stringify({ conta_pagadora: x.value }) }); }))
+    .then(function(){ aviso(sel.length > 1 ? sel.length + ' contas salvas' : 'Conta salva'); fechaFolha(); return pendRecarrega(); })
+    .catch(function(e){ aviso('Não salvou: ' + e.message, true); });
 }
 
 /* ── 8. PROCEDIMENTOS DA SEMANA (v_protocolos_status + tarefas) ──────── */
@@ -1222,7 +1266,9 @@ function prontuarios(){
     var l = todos.filter(function(c){ return !c.copia_de; }), nCop = todos.length - l.length;
     var h = '<p class="sub">' + l.length + (l.length === 1 ? ' consulta' : ' consultas') + ' dos últimos 45 dias sem assinatura no banco.'
       + (nCop ? ' ' + nCop + (nCop === 1 ? ' cópia idêntica de consulta já assinada ficou de fora.' : ' cópias idênticas de consulta já assinada ficaram de fora.') : '') + '</p>'
-      + l.map(function(c){ return li(esc(c.patient_nome || ''), diaRot(String(c.data_consulta).slice(0,10)) + (c.etapa ? ' · ' + esc(c.etapa) : '')); }).join('');
+      + l.map(function(c){ return li(esc(c.patient_nome || ''), diaRot(String(c.data_consulta).slice(0,10)) + (c.etapa ? ' · ' + esc(c.etapa) : '')
+          + '<div class="acoes" style="margin-top:6px"><button data-pr-assinei="' + esc(c.id) + '">Já assinei</button><button data-pr-dispensa="' + esc(c.id) + '">Não vou assinar, dar ok</button></div>'); }).join('')   /* HAG_DR_PENDENCIA_ACOES_v1 */
+      + (l.length > 1 ? '<div class="acoes"><button data-pr-dispensa-todos="' + esc(l.map(function(c){ return c.id; }).join(',')) + '">Dar ok em todos sem assinar</button></div>' : '');
     if(u) h += '<div class="msg' + (u.status === 'erro' ? ' erro' : '') + '">Último pedido ao Mac (' + dm(u.pedido_em) + '): ' + esc(u.status === 'feito' ? (u.resumo || 'feito') : u.status === 'erro' ? (u.erro || 'erro') : 'na fila, o Mac pega em até 1 minuto') + '</div>';
     h += '<div class="acoes"><button class="pri" data-prep-mac' + (l.length ? '' : ' disabled') + '>Preparar no Mac</button></div>'
       + '<div class="meta" style="margin-top:8px">Consultas novas: no fim da consulta, no motor, toque em <b>Assinar agora</b> depois de Salvar. O Mac gera o PDF, abre no Acrobat e registra sozinho. Atrasados: "Preparar no Mac" copia os PDFs para a pasta "Prontuarios para assinar" da Mesa; ao chegar no Mac, libere o VIDaaS no celular (validade de 12 horas) e dê dois cliques em "Assinar prontuários". A assinatura em si continua sendo sua, com o e-CPF.</div>';
@@ -1732,6 +1778,12 @@ document.addEventListener('click', function(e){
   if((a = t.closest('[data-cozlib]'))){ cozinhaLibera(a.getAttribute('data-pid'), a.getAttribute('data-nome'), a.getAttribute('data-item'), a.getAttribute('data-cozlib') === '1'); return; }
   if((a = t.closest('[data-clib]'))){ centralLibera(a.getAttribute('data-pid'), a.getAttribute('data-nome'), a.getAttribute('data-clib') === '1'); return; }
   if((a = t.closest('[data-cocult]'))){ centralOculta(a.getAttribute('data-pid'), a.getAttribute('data-nome'), a.getAttribute('data-cocult')); return; }
+  /* HAG_DR_PENDENCIA_ACOES_v1 (01/12/2026) */
+  if((a = t.closest('[data-pr-assinei]'))){ pendPrAssinei(a.getAttribute('data-pr-assinei')); return; }
+  if((a = t.closest('[data-pr-dispensa-todos]'))){ pendPrDispensa(a.getAttribute('data-pr-dispensa-todos').split(',')); return; }
+  if((a = t.closest('[data-pr-dispensa]'))){ pendPrDispensa([a.getAttribute('data-pr-dispensa')]); return; }
+  if((a = t.closest('[data-venda-ok]'))){ pendVendaOk(+a.getAttribute('data-venda-ok')); return; }
+  if((a = t.closest('[data-desp-salva]'))){ pendDespSalva(); return; }
   if((a = t.closest('[data-pend]'))){ abrePend(+a.getAttribute('data-pend')); return; }
   if((a = t.closest('[data-dani-pend]'))){ var pp = (PEND || [])[+a.getAttribute('data-dani-pend')] || {}; pedidoDaniela(null, null, 'Identificar e lançar no HAG OS: ' + (pp.itens || []).map(function(x){ return dm(x.data) + ' ' + (x.metodo === 'pix' ? 'Pix' : 'cartão ' + (x.parcelas || 1) + 'x') + ' R$ ' + x.valor + (x.comprador ? ' (' + x.comprador + ')' : ''); }).join('; ') + '.'); return; }
   if((a = t.closest('#buscar'))){ abrir('pac'); setTimeout(function(){ var i = document.getElementById('pq'); if(i) i.focus(); }, 80); return; }
