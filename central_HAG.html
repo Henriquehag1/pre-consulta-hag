@@ -1191,7 +1191,10 @@ function pedidosAbertos(L){
     return !res.some(function(r){
       if(!(String(r.data||'')>String(x.data||''))) return false;
       var gr=grupoExame(r); if(gr==='bio') return false;
-      return !alvo || gr==='env' || String(r.titulo||'').toLowerCase().indexOf(alvo)>=0;
+      /* HAG_CENTRAL_PEDIDOS_DISTINTOS_v1: pedido generico que tem um pedido de imagem no mesmo dia e o laboratorial; resultado de imagem nao o fecha */
+      if(!alvo && gr==='img' && L.some(function(o){ return o!==x && grupoExame(o)==='ped' && o.data===x.data && /^Pedido de exames:/i.test(String(o.titulo||'')); })) return false;
+      /* HAG_CENTRAL_PEDIDOS_DISTINTOS_v1 (03/12/2026): "Pedido de exames: imagem" sai com qualquer resultado de imagem (tomografia, ultrassom...) */
+      return !alvo || gr==='env' || String(r.titulo||'').toLowerCase().indexOf(alvo)>=0 || (alvo==='imagem' && gr==='img');
     });
   });
 }
