@@ -1403,6 +1403,9 @@ function telaSinal(info){
     +(sn.valor_total?'<div class="conf-linha"><span>Restante, no dia da consulta</span><b>'+brl(sn.valor_total-valor)+(sinalCartao(sn)?' no Pix':'')+'</b></div>':'')
     /* HAG_SINAL_ABATIDO_v1 (07/10/2026): dizer por extenso que o sinal e abatido; antes ficava so implicito nas duas linhas */
     +'<p style="font-size:13px;color:var(--ink4);margin:10px 0 0">O sinal já faz parte do valor da consulta: ele é abatido, e no dia você acerta só o restante.</p>'
+    /* HAG_SINAL_PEDIDO_EXAMES_v1 (03/12/2026): regra do Dr. Henrique dita antes do pagamento. Quem nao tem exames de ate 6 meses
+       recebe o pedido depois do sinal, feito a partir do questionario: dali em diante o servico ja comecou e o sinal vira credito. */
+    +'<p style="font-size:13px;color:var(--ink4);margin:8px 0 0">Se precisar cancelar com 72 horas ou mais de antecedência, o sinal é devolvido enquanto o pedido de exames ainda não foi enviado. Depois que o Dr. Henrique analisa o seu questionário e envia o pedido, o atendimento já começou: o sinal não é mais devolvido e vale como crédito para remarcar com 72 horas ou mais de antecedência.</p>'
     +'</div>'
     +(codigo
       ? '<div class="cartao"><p style="font-size:13.5px;color:var(--ink3);margin:0 0 10px">'
