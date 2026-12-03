@@ -1387,6 +1387,17 @@ function sinalCartao(sn){
   if(!k||!(Number(k.total)>0)) return '';
   return brl(k.total)+(Number(k.parcela_3x)>0?', em até 3x de '+brl(k.parcela_3x):'');
 }
+/* HAG_SINAL_ACEITE_v1: texto exato dos combinados do sinal (versao sinal-2026.12); o mesmo texto vai gravado no aceite. */
+var SINAL_VERSAO='sinal-2026.12';
+var SINAL_COMBINADOS=[
+  'Remarcar com 72 horas ou mais de antecedência é sem custo: o sinal vale inteiro para a nova data.',
+  'Cancelar com 72 horas ou mais de antecedência, antes do pedido de exames: o sinal é devolvido inteiro.',
+  'Sem exames de sangue dos últimos 6 meses: depois do sinal, o Dr. Henrique analisa o seu questionário e envia o pedido de exames para fazer antes da consulta. Essa análise pré-consulta é um serviço médico de R$ 250. Se cancelar depois de receber o pedido, você escolhe: usar o sinal inteiro como crédito para remarcar em até 6 meses, ou receber o sinal de volta descontados os R$ 250.',
+  'Desistência em até 7 dias do pagamento: o sinal volta, descontados apenas os R$ 250 se o pedido de exames já tiver sido enviado.',
+  'Fora disso, com menos de 72 horas de antecedência ou falta sem aviso, o sinal fica como taxa de reserva de agenda, porque o horário ficou bloqueado para você.',
+  'Motivo de saúde ou imprevisto grave comprovado: sem custo nenhum, com devolução integral.'
+];
+var SINAL_ACEITE_FRASE='Li e concordo com os combinados do sinal e peço que a análise do meu questionário comece logo depois do pagamento.';
 function telaSinal(info){
   var sn=(CTX&&CTX.sinal)?CTX.sinal:{};
   var valor=info.sinal_valor||sn.valor;
@@ -1403,10 +1414,17 @@ function telaSinal(info){
     +(sn.valor_total?'<div class="conf-linha"><span>Restante, no dia da consulta</span><b>'+brl(sn.valor_total-valor)+(sinalCartao(sn)?' no Pix':'')+'</b></div>':'')
     /* HAG_SINAL_ABATIDO_v1 (07/10/2026): dizer por extenso que o sinal e abatido; antes ficava so implicito nas duas linhas */
     +'<p style="font-size:13px;color:var(--ink4);margin:10px 0 0">O sinal já faz parte do valor da consulta: ele é abatido, e no dia você acerta só o restante.</p>'
-    /* HAG_SINAL_PEDIDO_EXAMES_v1 (03/12/2026): regra do Dr. Henrique dita antes do pagamento. Quem nao tem exames de ate 6 meses
-       recebe o pedido depois do sinal, feito a partir do questionario: dali em diante o servico ja comecou e o sinal vira credito. */
-    +'<p style="font-size:13px;color:var(--ink4);margin:8px 0 0">Se precisar cancelar com 72 horas ou mais de antecedência, o sinal é devolvido enquanto o pedido de exames ainda não foi enviado. Depois que o Dr. Henrique analisa o seu questionário e envia o pedido, o atendimento já começou: o sinal não é mais devolvido e vale como crédito para remarcar com 72 horas ou mais de antecedência.</p>'
     +'</div>'
+    /* HAG_SINAL_ACEITE_v1 (03/12/2026). Orientacao do Juridico: a regra do sinal so vale com aceite destacado antes do
+       pagamento, e o pedido de inicio imediato da analise pre-consulta (etapa de R$ 250) precisa estar no aceite. O Pix,
+       o cartao e o comprovante so aparecem depois da caixa marcada; o aceite e gravado com o texto exato (hag_sinal_aceite). */
+    +'<div class="cartao" id="aceiteCartao"><p style="font-size:15.5px;font-weight:600;color:var(--ink2,#2b2a26);margin:0 0 8px">Combinados do sinal</p>'
+    +'<div id="aceiteTexto" style="font-size:13.5px;line-height:1.5;color:var(--ink3)">'+SINAL_COMBINADOS.map(function(t){ return '<p style="margin:0 0 8px">'+t+'</p>'; }).join('')+'</div>'
+    +'<label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--ink2,#2b2a26);margin-top:6px;cursor:pointer">'
+    +'<input type="checkbox" id="aceiteCx" style="width:20px;height:20px;margin-top:1px;flex:none" onchange="HAGpg.aceite(this)">'
+    +'<span>'+SINAL_ACEITE_FRASE+'</span></label>'
+    +'<p id="aceiteAviso" style="font-size:13px;color:var(--ink4);margin:8px 0 0">Marque para ver o Pix e o envio do comprovante.</p></div>'
+    +'<div id="sinalPagar" style="display:none">'
     +(codigo
       ? '<div class="cartao"><p style="font-size:13.5px;color:var(--ink3);margin:0 0 10px">'
         +'Copie o código abaixo e cole no Pix do seu banco. O valor já vai junto.</p>'
@@ -1437,7 +1455,7 @@ function telaSinal(info){
       +esc(String(sn.whatsapp||'5511977962914').replace(/\D/g,''))+'?text='+encodeURIComponent('Olá, segue o comprovante do sinal da minha consulta de '+dataBR(info.data)+' às '+hhmm(info.inicio)+'.')
       +'">Prefiro mandar pelo WhatsApp</a>'
     +(prazo?'<p style="font-size:13px;color:var(--ink4);margin:10px 0 0">Se o comprovante não chegar até as '+prazo+', o horário volta para a agenda.</p>':'')
-    +'</div>');
+    +'</div></div>');   /* fecha #sinalPagar (HAG_SINAL_ACEITE_v1) */
   window.HAGpg._pix=codigo;
 }
 
@@ -1697,6 +1715,18 @@ window.HAGpg={
       im.onerror=function(){ URL.revokeObjectURL(url); rej(new Error('foto')); };
       im.src=url;
     });
+  },
+  /* HAG_SINAL_ACEITE_v1: grava o aceite e mostra o pagamento. Falha de rede nao trava o pagamento (fica o aviso). */
+  aceite:function(cx){
+    var pg=document.getElementById('sinalPagar'), av=document.getElementById('aceiteAviso');
+    if(!cx.checked){ if(pg) pg.style.display='none'; if(av) av.textContent='Marque para ver o Pix e o envio do comprovante.'; return; }
+    if(pg) pg.style.display='';
+    if(av) av.textContent='Combinados aceitos.';
+    if(DEMO) return;
+    var texto=SINAL_COMBINADOS.join('\n')+'\n[x] '+SINAL_ACEITE_FRASE;
+    rpc('hag_sinal_aceite',{p_token:TOKEN, p:{versao:SINAL_VERSAO, texto:texto, ua:String(navigator.userAgent||'').slice(0,300)}})
+      .then(function(r){ if(!r||!r.ok){ throw new Error('aceite'); } })
+      .catch(function(){ if(av) av.textContent='Combinados aceitos. (Se a página não confirmar, avise no WhatsApp ao mandar o comprovante.)'; });
   },
   comprovante:function(inp){
     var f=inp&&inp.files&&inp.files[0]; if(!f) return;
