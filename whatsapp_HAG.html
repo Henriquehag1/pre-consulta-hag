@@ -81,7 +81,7 @@ input.assunto{margin-bottom:6px}
 .sg button{font:inherit;font-size:12.5px;padding:4px 10px;border-radius:7px;border:1px solid var(--azul);background:#fff;color:var(--azul)}
 .lacx{margin-top:6px}
 .ok{color:var(--verde)}
-.nv.lead{background:var(--verde-bg);color:var(--verde)}.nv.comdr{background:#efe7f6;color:#6a3d8f}.nv.novo{background:#ecebe5;color:var(--ink2)}
+.nv.lead{background:var(--verde-bg);color:var(--verde)}.nv.auto{background:var(--verde-bg);color:var(--verde)}.nv.fila{background:var(--amb-bg);color:var(--amb)}.motauto{font-size:12px;color:var(--ink2);margin-top:8px}.nv.comdr{background:#efe7f6;color:#6a3d8f}.nv.novo{background:#ecebe5;color:var(--ink2)}
 .conv{display:flex;flex-direction:column;gap:5px;max-height:280px;overflow:auto;background:#efeae0;border-radius:10px;padding:8px}
 .bl{max-width:86%;padding:6px 9px;border-radius:9px;font-size:13.5px;white-space:pre-wrap;word-wrap:break-word}
 .bl.c{background:#fff;align-self:flex-start}.bl.e{background:#dcf3d6;align-self:flex-end}
@@ -92,7 +92,7 @@ input.assunto{margin-bottom:6px}
 <body>
 <div class="top"><a href="tarefas_HAG.html">‹ Tarefas</a><span class="ti">WhatsApp · respostas prontas</span><a href="#" id="recarregar">Atualizar</a></div>
 <div class="wrap">
-  <div class="fil" id="fil"><button data-f="abertas" class="on">Para responder</button><button data-f="feitas">Resolvidas</button></div>
+  <div class="fil" id="fil"><button data-f="abertas" class="on">Para responder</button><button data-f="auto">Saiu sozinha</button><button data-f="feitas">Resolvidas</button></div><!-- HAG_WPP_PAINEL_AUTO_v1 -->
   <div id="lista"><div class="vazio">Carregando…</div></div>
 </div>
 <script>
@@ -122,7 +122,15 @@ function hora(iso){ if(!iso) return ''; var d = new Date(iso), h = new Date();
   return d.toDateString() === h.toDateString() ? 'hoje ' + hm : String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth()+1).padStart(2,'0') + ' ' + hm; }
 function nomeDe(r){ return r.patient_nome || r.nome_contato || (r.telefone ? '+' + r.telefone : 'Contato'); }
 function lacunas(t){ return (String(t||'').match(/\[[^\]]*\]/g) || []); }
+/* HAG_WPP_PAINEL_AUTO_v1 (03/12/2026): o WhatsApp do consultorio passou a responder sozinho (modo misto,
+   HAG_WPP_AUTO_ENVIO_v1). A aba "Saiu sozinha" mostra o que esta na fila do Mac, o que saiu e por que;
+   "Segurar" tira da fila e devolve para revisao. Em "Para responder", cada rascunho diz por que nao saiu sozinho. */
+var ORIG_AUTO = { resgate: 'Resgate', teste_envio: 'Teste' };
+var MOT_AUTO = { ret48: '48 h sem resposta depois da nossa mensagem', form: 'formulário não preenchido em 24 h', reserva: 'reserva perto de expirar sem sinal' };
 function tag(r){
+  if(r.status === 'enviar_auto') return '<span class="nv fila">Na fila do Mac</span>';
+  if(r.status === 'enviando') return '<span class="nv fila">Enviando</span>';
+  if(r.status === 'enviada_auto') return '<span class="nv auto">' + (r.origem === 'resgate' ? 'Resgate enviado' : 'Saiu sozinha') + '</span>';
   if(r.status === 'novo') return '<span class="nv novo">Preparando</span>';
   if(r.status === 'erro') return '<span class="nv erro">Erro</span>';
   if(r.urgente) return '<span class="nv urgente">Urgente</span>';
@@ -135,15 +143,17 @@ function tag(r){
 function carregar(){
   var q = FILTRO === 'abertas'
     ? 'status=in.(novo,pendente,erro)&order=urgente.desc,ultima_entrada_em.asc'
+    : FILTRO === 'auto'
+    ? 'status=in.(enviar_auto,enviando,enviada_auto)&origem=neq.teste&criado_em=gte.' + encodeURIComponent(new Date(Date.now() - 7*864e5).toISOString()) + '&order=criado_em.desc&limit=80'
     : 'status=in.(respondida,dispensada,sem_acao)&criado_em=gte.' + encodeURIComponent(new Date(Date.now() - 7*864e5).toISOString()) + '&order=atualizado_em.desc.nullslast&limit=60';
-  return api('wpp_rascunho?select=id,chat,telefone,nome_contato,patient_nome,tipo_contato,conversa,ultima_entrada_em,categoria,urgente,clinico,resumo,mensagem,status,erro,respondida_por,atualizado_em&' + q)
+  return api('wpp_rascunho?select=id,chat,telefone,nome_contato,patient_nome,tipo_contato,conversa,ultima_entrada_em,categoria,urgente,clinico,resumo,mensagem,status,erro,respondida_por,atualizado_em,auto_motivo,origem,enviada_em&' + q)
     .then(function(rows){ DADOS = rows || []; if(IDURL){ ABERTO = IDURL; IDURL = null; } pinta(); })
     .catch(function(e){ document.getElementById('lista').innerHTML = '<div class="msg">Não consegui carregar: ' + esc(e.message) + '</div>'; });
 }
 function registro(id){ for(var i = 0; i < DADOS.length; i++) if(DADOS[i].id === id) return DADOS[i]; return null; }
 function pinta(){
   var el = document.getElementById('lista');
-  if(!DADOS.length){ el.innerHTML = '<div class="vazio">' + (FILTRO === 'abertas' ? 'Nenhuma conversa esperando resposta.' : 'Nada resolvido nos últimos 7 dias.') + '</div>'; return; }
+  if(!DADOS.length){ el.innerHTML = '<div class="vazio">' + (FILTRO === 'abertas' ? 'Nenhuma conversa esperando resposta.' : FILTRO === 'auto' ? 'Nada saiu sozinho nos últimos 7 dias.' : 'Nada resolvido nos últimos 7 dias.') + '</div>'; return; }
   el.innerHTML = DADOS.map(function(r){
     var aberto = ABERTO === r.id;
     var h = '<div class="item' + (r.status === 'respondida' || r.status === 'dispensada' ? ' feito' : '') + '" id="it_' + r.id + '">'
@@ -157,11 +167,18 @@ function pinta(){
 function corpo(r){
   var conv = (r.conversa || []).slice(-8).map(function(m){
     return '<div class="bl ' + (m.de === 'consultorio' ? 'e' : 'c') + '">' + esc(m.texto) + '<i>' + hora(m.t) + '</i></div>'; }).join('');
-  var h = '<div class="corpo"><h3>Conversa</h3><div class="conv">' + conv + '</div>';
+  var h = '<div class="corpo">' + (conv ? '<h3>Conversa</h3><div class="conv">' + conv + '</div>' : '');
   if(r.status === 'erro'){ h += '<div class="msg" style="margin-top:10px">Não consegui preparar: ' + esc(r.erro || '') + '</div>'; }
   if(r.clinico) h += '<div class="mini" style="color:#6a3d8f">Assunto clínico: o Dr. Henrique recebeu a análise no app dele. Aqui vai só a mensagem de encaminhamento.</div>';
+  if(r.status === 'enviar_auto' || r.status === 'enviando' || r.status === 'enviada_auto'){
+    h += '<h3>' + (r.status === 'enviada_auto' ? 'Mensagem enviada' : 'Mensagem que vai sair') + '</h3><div class="ck">' + esc(r.mensagem || '') + '</div>'
+      + '<div class="motauto">' + esc((ORIG_AUTO[r.origem] ? ORIG_AUTO[r.origem] + ' · ' : '') + (MOT_AUTO[r.auto_motivo] || r.auto_motivo || '')) + (r.enviada_em ? ' · enviada ' + hora(r.enviada_em) : '') + '</div>';
+    if(r.status === 'enviar_auto') h += '<div class="acoes"><button data-segura="' + r.id + '">Segurar e revisar</button></div>';
+    return h + '</div>';
+  }
   if(r.status === 'pendente' || r.status === 'erro'){
     var lac = lacunas(r.mensagem);
+    if(r.auto_motivo && r.auto_motivo !== 'envio automático desligado') h += '<div class="motauto">Não saiu sozinha: ' + esc(r.auto_motivo) + (r.erro && r.status === 'pendente' ? ' · ' + esc(r.erro) : '') + '</div>';
     h += '<h3>Resposta pronta</h3><textarea class="dani" id="tx_' + r.id + '">' + esc(r.mensagem || '') + '</textarea>'
       + '<div class="lac' + (lac.length ? '' : ' ok') + '" id="lac_' + r.id + '">' + (lac.length ? 'Complete antes de enviar: ' + esc(lac.join(', ')) : 'Pronta para enviar.') + '</div>'
       + '<div class="acoes">'
@@ -212,6 +229,12 @@ document.addEventListener('click', function(e){
     return;
   }
   if((a = t.closest('[data-copia]'))){ var id2 = a.getAttribute('data-copia'), tx2 = document.getElementById('tx_' + id2); copiar(tx2 ? tx2.value : ''); a.textContent = 'Copiado'; return; }
+  if((a = t.closest('[data-segura]'))){ var id3 = a.getAttribute('data-segura');   /* HAG_WPP_PAINEL_AUTO_v1 */
+    api('wpp_rascunho?id=eq.' + id3 + '&status=eq.enviar_auto', { method:'PATCH', headers:{ Prefer:'return=minimal' },
+      body: JSON.stringify({ status: 'pendente', auto_motivo: 'segurada no painel', atualizado_em: new Date().toISOString() }) })
+      .then(function(){ FILTRO = 'abertas'; document.querySelectorAll('#fil button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-f') === 'abertas'); }); ABERTO = id3; carregar(); })
+      .catch(function(e){ alerta(e.message); });
+    return; }
   if((a = t.closest('[data-feito]'))){ status(a.getAttribute('data-feito'), 'respondida'); return; }
   if((a = t.closest('[data-dispensa]'))){ status(a.getAttribute('data-dispensa'), 'dispensada'); return; }
   if((a = t.closest('[data-regera]'))){ regera(a.getAttribute('data-regera')); return; }
