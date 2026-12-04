@@ -2108,8 +2108,57 @@ function renderAtiv(){
        :`<label class="btn ghost wide" for="afoto" style="margin-top:8px;display:block;text-align:center;cursor:pointer">${A.fotoProc?"Preparando…":"Tirar ou escolher foto"}</label>`}
      <input id="afoto" type="file" accept="image/*" style="display:none">
      <p class="note" style="margin-top:6px">Só o Dr. Henrique vê.</p></div>
-   <button type="button" class="btn wide" data-a="asalvar" ${A.nome&&!A.fotoProc?"":"disabled"}>SALVAR TREINO</button>
+   ${ltCard(A)}
+   <button type="button" class="btn wide" data-a="asalvar" ${A.nome&&!A.fotoProc&&!A.lendo?"":"disabled"}>SALVAR TREINO</button>
    <button type="button" class="link" data-a="acancela" style="align-self:center">voltar</button>`;
+}
+/* HAG_TREINO_FOTO_IA_v1 (04/12/2026). Pedido do Dr.: a foto do quadro e lida na hora (Edge hag-treino-foto-ler, credito
+   mensal do plano, teto proprio), o treino aparece montado e o paciente confere, corrige e salva. A leitura conferida vai
+   para treino_sessoes.foto_leitura (hag_treino_foto acao leitura) e a rotina agendada nao le de novo. Piloto primeiro. */
+const LT_CAMPOS=[["movimento","Exercício"],["reps","Reps"],["carga","Carga"],["distancia","Distância"]];
+function ltCard(A){
+  if(A.lendo) return `<div class="card"><div class="lbl">Lendo o quadro…</div><p class="note" style="margin-top:6px">Leva alguns segundos.</p></div>`;
+  if(A.ltErro) return `<div class="card"><p class="note">Não deu para ler a foto agora. Pode salvar assim; o Dr. Henrique vê a foto.</p></div>`;
+  const L=A.lt; if(!L) return "";
+  if(L.legivel==="nao"||!(L.blocos||[]).length) return `<div class="card"><div class="lbl">Leitura do quadro</div><p class="note" style="margin-top:6px">${esc((L.analise&&L.analise.resumo)||"Não encontrei exercícios na foto.")}</p></div>`;
+  const inc=(L.blocos||[]).some(b=>(b.itens||[]).some(i=>i.incerto));
+  return `<div class="card"><div class="lbl">Treino lido · confira</div>
+    <p class="note" style="margin-top:4px">${inc?"Confira o que está em amarelo. ":""}Corrija o que estiver errado e ponha a carga que você usou.</p>
+    ${(L.formato||L.time_cap_min)?`<p class="note" style="margin-top:4px">${esc([L.formato,L.time_cap_min?"cap "+L.time_cap_min+"'":""].filter(Boolean).join(" · "))}</p>`:""}
+    ${(L.blocos||[]).map((b,bi)=>`<div style="margin-top:12px"><input class="stepin ltin" data-lt="${bi}.nome" value="${esc(b.nome||"")}" aria-label="Nome do bloco" style="width:100%;text-align:left;font-weight:600">
+      ${(b.itens||[]).map((it,ii)=>`<div style="margin-top:6px;padding:6px;border-radius:8px;${it.incerto?"border:1px solid #d9a400;":"border:1px solid #fff2;"}">
+        <div class="row between"><input class="stepin ltin" data-lt="${bi}.${ii}.movimento" value="${esc(it.movimento||"")}" aria-label="Exercício" style="flex:1;text-align:left"><button type="button" class="link" data-a="ltdel" data-b="${bi}" data-i="${ii}" aria-label="Tirar exercício">×</button></div>
+        <div class="row" style="gap:4px;margin-top:4px">${LT_CAMPOS.slice(1).map(([k,t])=>`<input class="stepin ltin" data-lt="${bi}.${ii}.${k}" value="${esc(it[k]||"")}" placeholder="${t}" aria-label="${t}" style="flex:1;min-width:0;text-align:left">`).join("")}</div></div>`).join("")}
+      <button type="button" class="link" data-a="ltadd" data-b="${bi}" style="margin-top:4px">+ exercício</button></div>`).join("")}
+    <div class="lbl" style="margin-top:12px">Você fez</div>
+    <div class="chips" style="margin-top:6px">${[["rx","Como no quadro"],["adaptado","Adaptei"]].map(([k,t])=>`<button type="button" class="chip" data-a="ltesc" data-v="${k}" aria-pressed="${A.ltEsc===k}">${t}</button>`).join("")}</div></div>`;
+}
+function ltLer(A, blob){
+  if(VER || !piloto() || !TOKEN) return;
+  A.lendo=true; A.ltErro=false; A.lt=null; render();
+  const fr=new FileReader();
+  fr.onload=()=>{
+    const b64=String(fr.result||"").split(",")[1]||"";
+    fetch(SURL+"/functions/v1/hag-treino-foto-ler",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:TOKEN,img:b64,tipo:A.nome||""})})
+      .then(r=>r.json()).then(j=>{
+        if(S.ativ!==A) return;
+        A.lendo=false;
+        if(!j||!j.ok||!j.leitura){ A.ltErro=!(j&&/teto|limite|desligado|piloto/.test(j.erro||"")); return render(); }
+        A.lt=j.leitura;
+        if(!A.nome && ATIVS_BOX.includes(A.lt.tipo_sugerido)) A.nome=A.lt.tipo_sugerido;
+        const dm=Number(A.lt.duracao_estimada_min); if(dm>0 && !A.minMexeu) A.min=Math.max(5,Math.min(600,Math.round(dm/5)*5));
+        render();
+      }).catch(()=>{ if(S.ativ===A){ A.lendo=false; A.ltErro=true; render(); } });
+  };
+  fr.onerror=()=>{ A.lendo=false; A.ltErro=true; render(); };
+  fr.readAsDataURL(blob);
+}
+function ltSalvar(cid, A){
+  if(!A || !A.lt || VER) return;
+  const L=JSON.parse(JSON.stringify(A.lt));
+  L.blocos=(L.blocos||[]).map(b=>({...b, itens:(b.itens||[]).filter(i=>String(i.movimento||"").trim())})).filter(b=>b.itens.length||String(b.nome||"").trim());
+  L.conferida_paciente=true; L.escala=A.ltEsc||null; L.conferida_em=new Date().toISOString();
+  rpc("hag_treino_foto",{p_token:TOKEN,p:{acao:"leitura",client_id:cid,leitura:L}}).catch(()=>{});
 }
 function salvarAtiv(){
   const A=S.ativ; if(!A||!A.nome) return;
@@ -2118,9 +2167,10 @@ function salvarAtiv(){
   const notaA=[A.fim?"Fim: "+FORA_FIM[A.fim].toLowerCase():"", (A.res||"").trim()?"Resultado: "+(A.res||"").trim().slice(0,80):""].filter(Boolean).join(" · ");
   FILA.push({client_id:cidA, data:HOJE(), dia_id:null, dia:A.nome, tipo:"Atividade", inicio:null, dur:A.min, rpe:A.rpe, pront:null, cv:false, nota:notaA||null, series:[], cardio:[], hyrox:[]});
   store.set("hagtreino.fila",FILA);
-  const foto=A.foto;
+  const foto=A.foto, atA=A;   /* HAG_TREINO_FOTO_IA_v1 */
   S=novoEstado(); S.fase="fim"; S.salvo={n:0,um:0,rpe:A.rpe,dur:A.min,ci:A.rpe*A.min,rec:[],dor:[],prox:[],fimDor:A.fim==="dor",cv:false,partes:A.nome,enviada:false,cid:cidA,fora:true,foto:foto?"enviando":null};
   render(); enviarFila().then(()=>{ if(S.salvo){ S.salvo.enviada=!FILA.length; render(); renderEvo(); }
+    if(!FILA.some(x=>x.client_id===cidA)) ltSalvar(cidA, atA);   /* HAG_TREINO_FOTO_IA_v1 */
     if(foto && S.salvo && S.salvo.cid===cidA){ if(FILA.some(x=>x.client_id===cidA)){ S.salvo.foto="sem_sinal"; return render(); }
       foraFotoEnviar(cidA, foto).then(ok=>{ if(S.salvo && S.salvo.cid===cidA){ S.salvo.foto=ok?"ok":"erro"; render(); } }); } });
 }
@@ -2314,7 +2364,7 @@ function salvar(){
 vHoje.addEventListener("change", e=>{
   const t=e.target; if(!t || t.id!=="afoto" || !S.ativ || !t.files || !t.files[0]) return;
   S.ativ.fotoProc=true; render();
-  foraFotoPreparar(t.files[0]).then(b=>{ if(!S.ativ) return; S.ativ.foto=b; S.ativ.fotoUrl=URL.createObjectURL(b); S.ativ.fotoProc=false; render(); })
+  foraFotoPreparar(t.files[0]).then(b=>{ if(!S.ativ) return; S.ativ.foto=b; S.ativ.fotoUrl=URL.createObjectURL(b); S.ativ.fotoProc=false; render(); ltLer(S.ativ, b); })
     .catch(()=>{ if(S.ativ){ S.ativ.fotoProc=false; render(); } });
 });
 vHoje.addEventListener("click", e=>{
@@ -2338,8 +2388,11 @@ vHoje.addEventListener("click", e=>{
   if(a==="acancela"){ S=novoEstado(); return render(); }
   if(a==="atv"){ S.ativ.nome=b.dataset.v; return render(); }
   if(a==="afim"){ S.ativ.fim=S.ativ.fim===b.dataset.v?null:b.dataset.v; return render(); }   /* HAG_TREINO_FORA_v1 */
-  if(a==="afototira"){ if(S.ativ.fotoUrl) URL.revokeObjectURL(S.ativ.fotoUrl); S.ativ.foto=null; S.ativ.fotoUrl=null; return render(); }
-  if(a==="am-"||a==="am+"){ S.ativ.min=Math.max(5,Math.min(600,S.ativ.min+(a==="am+"?5:-5))); return render(); }
+  if(a==="afototira"){ if(S.ativ.fotoUrl) URL.revokeObjectURL(S.ativ.fotoUrl); S.ativ.foto=null; S.ativ.fotoUrl=null; S.ativ.lt=null; S.ativ.ltErro=false; return render(); }
+  if(a==="ltdel" && S.ativ && S.ativ.lt){ const bl=S.ativ.lt.blocos[+b.dataset.b]; if(bl) bl.itens.splice(+b.dataset.i,1); return render(); }   /* HAG_TREINO_FOTO_IA_v1 */
+  if(a==="ltadd" && S.ativ && S.ativ.lt){ const bl=S.ativ.lt.blocos[+b.dataset.b]; if(bl) (bl.itens=bl.itens||[]).push({movimento:"",reps:null,carga:null,distancia:null}); return render(); }
+  if(a==="ltesc" && S.ativ){ S.ativ.ltEsc=S.ativ.ltEsc===b.dataset.v?null:b.dataset.v; return render(); }
+  if(a==="am-"||a==="am+"){ S.ativ.minMexeu=true; S.ativ.min=Math.max(5,Math.min(600,S.ativ.min+(a==="am+"?5:-5))); return render(); }
   if(a==="asalvar") return salvarAtiv();
   if(a==="reltipo"){ S.rel.tipo=b.dataset.v; return render(); }   /* HAG_TREINO_RELOGIO_v1 */
   if(a==="relsalvar") return salvarRel();
@@ -2428,11 +2481,13 @@ function cargaDigitada(t){
 }
 vHoje.addEventListener("change", e=>{ if(e.target.dataset && e.target.dataset.in) cargaDigitada(e.target); if(e.target.dataset && e.target.dataset.rel==="arq") relArquivo(e.target); });   /* HAG_TREINO_RELOGIO_v1 */
 vHoje.addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.dataset && e.target.dataset.in){ e.preventDefault(); e.target.blur(); } });
-vHoje.addEventListener("focusin", e=>{ if(e.target.classList && e.target.classList.contains("stepin")) setTimeout(()=>{ try{ e.target.select(); }catch(_){} },0); });
+vHoje.addEventListener("focusin", e=>{ if(e.target.classList && e.target.classList.contains("stepin") && !e.target.classList.contains("ltin")) setTimeout(()=>{ try{ e.target.select(); }catch(_){} },0); });
 vHoje.addEventListener("input", e=>{
   const t=e.target;
   if(t.id==="rrpe" && S.rel){ S.rel.rpe=+t.value; document.getElementById("rrpe-v").textContent=t.value; document.getElementById("rrpe-t").textContent=rpeTexto(+t.value); }   /* HAG_TREINO_RELOGIO_v1 */
-  if(t.id==="ares" && S.ativ){ S.ativ.res=t.value; }   /* HAG_TREINO_FORA_v1 */
+  if(t.id==="ares" && S.ativ){ S.ativ.res=t.value; }
+  if(t.dataset && t.dataset.lt && S.ativ && S.ativ.lt){ const k=t.dataset.lt.split("."), bl=S.ativ.lt.blocos[+k[0]];   /* HAG_TREINO_FOTO_IA_v1 */
+    if(bl){ if(k[1]==="nome") bl.nome=t.value; else { const it=bl.itens[+k[1]]; if(it){ it[k[2]]=t.value||null; it.incerto=false; } } } }   /* HAG_TREINO_FORA_v1 */
   if(t.id==="arpe" && S.ativ){ S.ativ.rpe=+t.value; document.getElementById("arpe-v").textContent=t.value; document.getElementById("arpe-t").textContent=rpeTexto(+t.value); }
   if(t.id==="rpe"){ document.getElementById("rpe-v").textContent=t.value; document.getElementById("rpe-t").textContent=rpeTexto(+t.value); }
   if(t.dataset.c && S.cardio[S.i]) S.cardio[S.i][t.dataset.c]=t.value;
