@@ -309,7 +309,7 @@ function foraLeituraHTML(x){
   const A=L.analise||{}, bl=Array.isArray(L.blocos)?L.blocos:[], al=Array.isArray(L.alertas)?L.alertas:[];
   const it=i=>[i.movimento,i.reps,i.carga,i.distancia].filter(Boolean).map(esc).join(" · ");
   const cab=[L.formato?esc(L.formato):"", L.time_cap_min?`cap ${esc(String(L.time_cap_min))} min`:"", A.impacto?`impacto ${esc(A.impacto)}`:"", A.corrida_m?`${fmt(A.corrida_m,0)} m de corrida`:""].filter(Boolean).join(" · ");
-  return `<tr><td colspan="7" style="border-top:0;padding-top:0"><details${al.length?" open":""}><summary class="note" style="cursor:pointer">Leitura do treino (automática, conferir na foto)${cab?" · "+cab:""}${L.legivel==="parcial"?" · leitura parcial":""}</summary>
+  return `<tr><td colspan="7" style="border-top:0;padding-top:0"><details${al.length?" open":""}><summary class="note" style="cursor:pointer">${L.conferida_paciente?"Treino lido na hora e conferido pelo paciente"+(L.escala==="adaptado"?" (adaptou)":L.escala==="rx"?" (como no quadro)":""):"Leitura do treino (automática, conferir na foto)"}${cab?" · "+cab:""}${L.legivel==="parcial"?" · leitura parcial":""}</summary>
     <div style="padding:6px 0 4px;font-size:13px">
       ${A.resumo?`<p style="margin:0 0 6px">${esc(A.resumo)}</p>`:""}
       ${bl.map(b=>`<div style="margin:0 0 4px"><b>${esc(b.nome||"")}</b>${(b.itens||[]).length?": "+(b.itens||[]).map(it).join("; "):""}</div>`).join("")}
