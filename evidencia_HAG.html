@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<!-- HAG_EVIDENCIA_v1 (08/12/2026): busca de evidência do HAG OS. Pedido do Dr.: digitar um tema e o sistema buscar
+     nas fontes de referência (PubMed, Cochrane, NEJM, Lancet, JAMA, BMJ, Nature Medicine, ClinicalTrials.gov) e
+     trazer do melhor jeito. Decisões dele: no computador e no celular, resumo por IA desde a fase 1, fora da consulta
+     (nenhum dado de paciente entra aqui). Quem busca e resume é a Edge Function hag-evidencia; esta página só mostra.
+     Só o login do Dr. passa (a função confere). Doc: claude/busca-de-evidencia-hag-os-proposta-08-12-2026.md -->
+<script>
+window.SUPA_URL='https://yutcnphwovqeiwcwzzhs.supabase.co';
+window.SUPA_KEY='sb_publishable_V-tdeq_qDKLAPYzN2vQuMA_okwPaOPi';
+window.HAG_EXIGIR_LOGIN=true;
+</script>
+<script src="hag_auth.js?v=20261021-1353"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Evidência">
+<meta name="theme-color" content="#33251E">
+<link rel="apple-touch-icon" href="icone-dr-180.png">
+<title>Evidência · HAG</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..600&display=swap">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--navy:#33251E;--navy2:#4A3A30;--gold:#B98A5E;--gold2:#8C4F2B;--gold-bg:#F4EADC;--line:#E3D8C8;--ink:#221A16;--ink2:#5C5048;--ink3:#8F8274;
+      --bg:#F4EEE5;--card:#ffffff;--sombra:0 1px 2px rgba(34,26,22,.05),0 6px 18px rgba(34,26,22,.06);
+      --verde:#2F6B4A;--verde-bg:#e4f1e9;--verm:#a3322f;--verm-bg:#f9e6e5;--amb:#8C4F2B;--amb-bg:#F4EADC;
+      --fm:ui-monospace,'SF Mono',Menlo,monospace;--fs:'Bodoni Moda','New York',Georgia,serif;--r:16px}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#18130F;--card:#2A211B;--line:#40342B;--ink:#F2ECE4;--ink2:#C5BCB6;--ink3:#9E8E83;--gold-bg:#2b261b;--sombra:0 1px 2px rgba(0,0,0,.3);
+        --verde-bg:#1d3327;--verde:#7fcf9f;--verm-bg:#3a1f22;--verm:#f08d86;--amb-bg:#372b17;--amb:#e5b569;--gold2:#d9b877}
+}
+html,body{background:var(--bg)}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',Arial,sans-serif;color:var(--ink);font-size:15px;line-height:1.5;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+.top{background:linear-gradient(160deg,var(--navy) 0%,var(--navy2) 100%);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 18px}
+.top .in{max-width:860px;margin:0 auto}
+.top .eye{font-family:var(--fm);font-size:10px;letter-spacing:.22em;color:var(--gold)}
+.top .tl{display:flex;align-items:center;gap:10px;margin-top:2px}
+.top h1{font-family:var(--fs);font-weight:500;font-size:28px;flex:1}
+.top a.volta{color:#fff;opacity:.8;font-size:13px;text-decoration:none;border:1px solid rgba(255,255,255,.25);border-radius:16px;padding:5px 11px}
+.busca{margin-top:14px;display:flex;gap:8px}
+.busca input{flex:1;min-width:0;font:inherit;font-size:16px;padding:12px 14px;border-radius:14px;border:0;background:#fff;color:#221A16}
+.busca button{font:inherit;font-weight:600;padding:0 18px;border-radius:14px;border:0;background:var(--gold);color:#221A16}
+.busca button:disabled{opacity:.6}
+.filtros{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.filtros button{font:inherit;font-size:12.5px;padding:5px 11px;border-radius:16px;border:1px solid rgba(255,255,255,.25);background:transparent;color:rgba(255,255,255,.85)}
+.filtros button.on{background:#fff;color:var(--navy);border-color:#fff;font-weight:600}
+.filtros .sep{width:1px;background:rgba(255,255,255,.2);margin:2px 2px}
+.wrap{max-width:860px;margin:0 auto;padding:16px 16px calc(40px + env(safe-area-inset-bottom))}
+h2{font-family:var(--fm);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold2);margin:24px 2px 10px;display:flex;align-items:center;gap:8px}
+h2::after{content:'';flex:1;height:1px;background:var(--line)}
+.card{background:var(--card);border-radius:var(--r);margin-bottom:10px;box-shadow:var(--sombra);padding:16px}
+.resumo .tema{font-family:var(--fs);font-size:22px;line-height:1.25;margin-bottom:10px}
+.resumo .resp{font-size:15.5px}
+.cert{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:600;padding:4px 10px;border-radius:20px;margin:12px 0 4px}
+.cert.alta{background:var(--verde-bg);color:var(--verde)}.cert.moderada{background:var(--amb-bg);color:var(--amb)}
+.cert.baixa,.cert.muito{background:var(--verm-bg);color:var(--verm)}
+.pq{font-size:13px;color:var(--ink2)}
+.resumo h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin:16px 0 6px;font-weight:600}
+.resumo ul{margin-left:18px}.resumo li{margin:5px 0}
+a.rf{color:var(--gold2);font-weight:600;text-decoration:none;font-size:.86em;vertical-align:1px}
+.rodape{font-size:12px;color:var(--ink3);margin-top:14px;border-top:1px solid var(--line);padding-top:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.rodape button{font:inherit;font-size:12.5px;padding:5px 11px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.est{display:flex;gap:12px}
+.est .n{flex:none;width:30px;height:30px;border-radius:15px;background:var(--gold-bg);color:var(--gold2);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+.est .n.sem{background:var(--bg);color:var(--ink3)}
+.est .c{flex:1;min-width:0}
+.est .t{font-weight:600;font-size:15px;line-height:1.35}
+.est .t a{color:inherit;text-decoration:none}
+.est .m{font-size:12.5px;color:var(--ink3);margin-top:3px}
+.selos{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.selo{font-size:11px;font-weight:600;padding:3px 8px;border-radius:12px;background:var(--bg);color:var(--ink2);text-decoration:none}
+.selo.ref{background:var(--gold-bg);color:var(--gold2)}
+.selo.gr{background:var(--verde-bg);color:var(--verde)}
+.selo.an{background:var(--verm-bg);color:var(--verm)}
+.selo.n5,.selo.n4{background:var(--navy);color:#fff}
+@media (prefers-color-scheme: dark){ .selo.n5,.selo.n4{background:var(--gold);color:#221A16} }
+details.abs{margin-top:8px}
+details.abs summary{font-size:12.5px;color:var(--gold2);cursor:pointer}
+details.abs p{font-size:13.5px;color:var(--ink2);margin-top:6px}
+.est.alvo{outline:2px solid var(--gold);outline-offset:6px;border-radius:6px}
+.ens .t{font-weight:600}
+.vazio{color:var(--ink3);padding:22px 8px;text-align:center}
+.msg{border-radius:12px;padding:11px 13px;margin:8px 0;font-size:14px;background:var(--gold-bg);color:var(--gold2)}
+.msg.erro{background:var(--verm-bg);color:var(--verm)}
+.prog{display:flex;flex-direction:column;gap:8px;padding:10px 4px}
+.prog div{font-size:14px;color:var(--ink3)}
+.prog div.on{color:var(--ink);font-weight:600}
+.prog div.ok{color:var(--verde)}
+.hist{display:flex;justify-content:space-between;gap:10px;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.hist:last-child{border-bottom:0}
+.hist .q{font-weight:500}.hist .d{font-size:12px;color:var(--ink3);white-space:nowrap}
+.cons{font-family:var(--fm);font-size:11.5px;color:var(--ink3);word-break:break-word;margin-top:6px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:50}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <div class="eye">HAG OS · EVIDÊNCIA</div>
+  <div class="tl"><h1>Evidência</h1><a class="volta" href="hag_dr_HAG.html" id="volta">HAG Dr</a></div>
+  <form class="busca" id="form" autocomplete="off">
+    <input id="q" type="search" placeholder="Ex.: tirzepatida e perda de massa magra" enterkeyhint="search" maxlength="300">
+    <button id="ir" type="submit">Buscar</button>
+  </form>
+  <div class="filtros" id="filtros">
+    <button type="button" data-anos="5">5 anos</button><button type="button" data-anos="10" class="on">10 anos</button><button type="button" data-anos="0">Qualquer ano</button>
+    <span class="sep"></span>
+    <button type="button" data-tipo="todos" class="on">Todos os tipos</button><button type="button" data-tipo="sintese">Diretrizes e revisões</button><button type="button" data-tipo="ensaios">Ensaios randomizados</button>
+    <span class="sep"></span>
+    <button type="button" data-ref="1">Só revistas de referência</button>
+  </div>
+</div></header>
+<div class="wrap" id="wrap"><div class="vazio">Carregando…</div></div>
+<script>
+(function(){
+'use strict';
+var URL_ = window.SUPA_URL, KEY = window.SUPA_KEY;
+var F = { anos:10, tipo:'todos', so_ref:false };
+var ATUAL = null, BUSCANDO = false;
+var wrap = document.getElementById('wrap');
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function token(){ try{ return (window.HAGAuth && window.HAGAuth.token && window.HAGAuth.token()) || ''; }catch(e){ return ''; } }
+function aviso(t){ var d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 3000); }
+function chama(corpo){
+  return fetch(URL_ + '/functions/v1/hag-evidencia', { method:'POST', headers:{ 'Content-Type':'application/json', apikey:KEY, Authorization:'Bearer ' + (token() || KEY) }, body: JSON.stringify(corpo) })
+    .then(function(r){ return r.json().catch(function(){ return { ok:false, erro:'HTTP ' + r.status }; }); });
+}
+var ERROS = { acesso:'Só o login do Dr. Henrique acessa a busca de evidência.', teto_mes:'O limite de gasto do mês com a busca foi atingido. Ajustável em hag_config (evidencia.teto_mes_usd).',
+  teto_dia:'O limite de buscas de hoje foi atingido.', tema:'Escreva um tema com pelo menos 3 letras.', falha:'A busca falhou. Tente de novo em instantes.' };
+
+/* filtros */
+document.getElementById('filtros').addEventListener('click', function(ev){
+  var b = ev.target.closest('button'); if(!b) return;
+  if(b.dataset.anos != null){ F.anos = +b.dataset.anos; this.querySelectorAll('[data-anos]').forEach(function(x){ x.classList.toggle('on', x === b); }); }
+  if(b.dataset.tipo){ F.tipo = b.dataset.tipo; this.querySelectorAll('[data-tipo]').forEach(function(x){ x.classList.toggle('on', x === b); }); }
+  if(b.dataset.ref){ F.so_ref = !F.so_ref; b.classList.toggle('on', F.so_ref); }
+});
+document.getElementById('form').addEventListener('submit', function(ev){ ev.preventDefault(); buscar(false); });
+
+function progresso(){
+  var passos = ['Entendendo o tema e montando a busca em inglês', 'Buscando no PubMed, na Cochrane e nas revistas de referência', 'Buscando estudos em andamento no ClinicalTrials.gov', 'Lendo os resumos e escrevendo o que a evidência diz'];
+  wrap.innerHTML = '<div class="card"><div class="prog" id="prog">' + passos.map(function(p){ return '<div>' + esc(p) + '</div>'; }).join('') + '</div><div class="pq" style="margin-top:8px">Leva cerca de 40 segundos.</div></div>';
+  var i = 0, els = document.querySelectorAll('#prog div');
+  function marca(){ els.forEach(function(e, k){ e.className = k < i ? 'ok' : (k === i ? 'on' : ''); }); }
+  marca();
+  var t = setInterval(function(){ if(i < els.length - 1){ i++; marca(); } }, 9000);
+  return function(){ clearInterval(t); };
+}
+
+function buscar(refazer){
+  if(BUSCANDO) return;
+  var q = document.getElementById('q').value.trim();
+  if(q.length < 3){ aviso(ERROS.tema); return; }
+  BUSCANDO = true; document.getElementById('ir').disabled = true;
+  var para = progresso();
+  chama({ acao:'buscar', q:q, anos:F.anos, tipo:F.tipo, so_ref:F.so_ref, refazer:!!refazer }).then(function(j){
+    para(); BUSCANDO = false; document.getElementById('ir').disabled = false;
+    if(!j || !j.ok){ wrap.innerHTML = '<div class="msg erro">' + esc(ERROS[j && j.erro] || ('Erro: ' + (j && (j.detalhe || j.erro)))) + '</div>' + '<div id="hist"></div>'; historico(); return; }
+    ATUAL = j; mostra(j);
+  }).catch(function(e){ para(); BUSCANDO = false; document.getElementById('ir').disabled = false; wrap.innerHTML = '<div class="msg erro">Sem conexão com o servidor (' + esc(e.message) + ').</div>'; });
+}
+
+function refsLink(txt){
+  return esc(txt).replace(/\[([\d,\s]+)\]/g, function(m, g){
+    return g.split(',').map(function(n){ n = n.trim(); return '<a class="rf" href="#e' + n + '" data-ref="' + n + '">[' + n + ']</a>'; }).join('');
+  });
+}
+var NIVEL_TXT = { 5:'Diretriz', 4:'Revisão sistemática', 3:'Ensaio randomizado', 2:'Clínico / observacional', 1.5:'Revisão narrativa', 1:'Outro' };
+function cartaoEstudo(e){
+  var n = e.ref ? '<div class="n">' + e.ref + '</div>' : '<div class="n sem">·</div>';
+  var selos = '<span class="selo n' + Math.floor(e.nivel) + '">' + esc(e.tipo) + '</span>';
+  if(e.revista_ref) selos += '<span class="selo ref">' + esc(e.revista_ref) + '</span>';
+  if(e.animal) selos += '<span class="selo an">Estudo em animais</span>';
+  if(e.texto_gratis && e.link_texto) selos += '<a class="selo gr" href="' + esc(e.link_texto) + '" target="_blank" rel="noopener">Texto completo grátis</a>';
+  else if(e.link_texto) selos += '<a class="selo" href="' + esc(e.link_texto) + '" target="_blank" rel="noopener">Artigo (DOI)</a>';
+  if(e.citado) selos += '<span class="selo">' + e.citado + ' citações</span>';
+  return '<div class="card"><div class="est" id="' + (e.ref ? 'e' + e.ref : '') + '">' + n + '<div class="c">' +
+    '<div class="t"><a href="' + esc(e.link || '#') + '" target="_blank" rel="noopener">' + esc(e.titulo) + '</a></div>' +
+    '<div class="m">' + esc(e.revista) + (e.ano ? ' · ' + e.ano : '') + (e.autores ? ' · ' + esc(e.autores) : '') + (e.pmid ? ' · PMID ' + esc(e.pmid) : '') + '</div>' +
+    '<div class="selos">' + selos + '</div>' +
+    (e.resumo ? '<details class="abs"><summary>Ver resumo do artigo</summary><p>' + esc(e.resumo) + '</p></details>' : '') +
+    '</div></div></div>';
+}
+var STATUS = { RECRUITING:'Recrutando', NOT_YET_RECRUITING:'Vai começar a recrutar', ACTIVE_NOT_RECRUITING:'Em andamento, sem recrutar' };
+function fase(f){ if(!f || !f.length) return ''; return f.map(function(x){ return x === 'NA' ? 'Sem fase' : x.replace('EARLY_PHASE1','Fase 1 inicial').replace('PHASE','Fase '); }).join('/'); }
+
+function textoParaCopiar(j){
+  var r = j.resumo || {}, l = [];
+  l.push((j.tema_pt || j.q).toUpperCase(), '');
+  if(r.resposta) l.push(r.resposta, '');
+  (r.pontos || []).forEach(function(p){ l.push('• ' + p.texto); });
+  if(r.certeza) l.push('', 'Certeza da evidência: ' + r.certeza + (r.por_que_certeza ? ' (' + r.por_que_certeza + ')' : ''));
+  if(r.na_pratica) l.push('', 'Na prática: ' + r.na_pratica);
+  l.push('', 'Referências:');
+  (j.estudos || []).filter(function(e){ return e.ref; }).forEach(function(e){
+    l.push('[' + e.ref + '] ' + (e.autores || '') + '. ' + e.titulo + '. ' + e.revista + (e.ano ? ' ' + e.ano : '') + '.' + (e.doi ? ' doi:' + e.doi : '') + (e.pmid ? ' PMID ' + e.pmid : ''));
+  });
+  return l.join('\n');
+}
+
+function mostra(j){
+  var r = j.resumo, h = '';
+  var noTema = (j.estudos || []).filter(function(e){ return e.ref; });
+  var fora = (j.estudos || []).filter(function(e){ return !e.ref; });
+  if(r){
+    var cert = String(r.certeza || '').toLowerCase(), cls = cert.indexOf('muito') === 0 ? 'muito' : cert;
+    h += '<div class="card resumo"><div class="tema">' + esc(j.tema_pt || j.q) + '</div>' +
+      '<div class="resp">' + refsLink(r.resposta) + '</div>' +
+      (r.certeza ? '<div class="cert ' + esc(cls) + '">Certeza da evidência: ' + esc(r.certeza) + '</div><div class="pq">' + esc(r.por_que_certeza || '') + '</div>' : '') +
+      ((r.pontos || []).length ? '<h3>Principais achados</h3><ul>' + r.pontos.map(function(p){ return '<li>' + refsLink(p.texto) + (p.refs && p.refs.length && !/\[\d/.test(p.texto) ? ' ' + p.refs.map(function(n){ return '<a class="rf" href="#e' + n + '" data-ref="' + n + '">[' + n + ']</a>'; }).join('') : '') + '</li>'; }).join('') + '</ul>' : '') +
+      (r.na_pratica ? '<h3>Na prática</h3><div>' + refsLink(r.na_pratica) + '</div>' : '') +
+      ((r.lacunas || []).length ? '<h3>O que ainda não se sabe</h3><ul>' + r.lacunas.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+      '<div class="rodape"><span>Resumo feito só com os resumos dos ' + (r.n_estudos || noTema.length) + ' estudos numerados abaixo. Confira no artigo antes de usar.</span>' +
+      '<span>' + (j.do_cache ? 'Busca salva' + (j.criado_em ? ' de ' + new Date(j.criado_em).toLocaleDateString('pt-BR') : '') : 'Custo US$ ' + Number(j.custo_usd || 0).toFixed(3)) + '</span>' +
+      '<button type="button" id="copiar">Copiar com referências</button><button type="button" id="refazer">Buscar de novo</button></div></div>';
+  } else {
+    h += '<div class="msg">' + (noTema.length ? 'Não foi possível escrever o resumo desta vez; os estudos estão abaixo.' : 'Nenhum estudo encontrado com esses filtros. Tente ampliar o período ou tirar o filtro de revistas.') + '</div>';
+  }
+  if(noTema.length) h += '<h2>Estudos no tema (' + noTema.length + ')</h2>' + noTema.map(cartaoEstudo).join('');
+  if((j.ensaios || []).length){
+    h += '<h2>Estudos em andamento (ClinicalTrials.gov)</h2>' + j.ensaios.map(function(t){
+      return '<div class="card ens"><div class="t"><a href="' + esc(t.link) + '" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">' + esc(t.titulo) + '</a></div>' +
+        '<div class="selos"><span class="selo">' + esc(STATUS[t.status] || t.status) + '</span>' + (fase(t.fases) ? '<span class="selo">' + esc(fase(t.fases)) + '</span>' : '') +
+        (t.n ? '<span class="selo">' + t.n + ' participantes</span>' : '') + (t.brasil ? '<span class="selo ref">Tem centro no Brasil</span>' : '') +
+        (t.fim_previsto ? '<span class="selo">Resultado previsto ' + esc(t.fim_previsto) + '</span>' : '') + '</div>' +
+        '<div class="m" style="font-size:12.5px;color:var(--ink3);margin-top:6px">' + esc(t.nct) + (t.patrocinador ? ' · ' + esc(t.patrocinador) : '') + '</div></div>';
+    }).join('');
+  }
+  if(fora.length) h += '<details class="card" style="padding:14px 16px"><summary style="cursor:pointer;color:var(--ink2)">Também apareceu na busca, mas não trata do tema inteiro (' + fora.length + ')</summary><div style="margin-top:12px">' + fora.map(cartaoEstudo).join('') + '</div></details>';
+  if(j.consulta_en) h += '<details style="margin:14px 4px"><summary style="font-size:12.5px;color:var(--ink3);cursor:pointer">Busca usada no PubMed (inglês)</summary><div class="cons">' + esc(j.consulta_en) + '</div></details>';
+  h += '<h2>Buscas anteriores</h2><div class="card" id="hist"><div class="vazio">Carregando…</div></div>';
+  wrap.innerHTML = h;
+  var c = document.getElementById('copiar');
+  if(c) c.onclick = function(){ var t = textoParaCopiar(j); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function(){ aviso('Copiado'); }).catch(function(){ prompt('Copie o texto:', t); }); };
+  var rf = document.getElementById('refazer');
+  if(rf) rf.onclick = function(){ document.getElementById('q').value = j.q; buscar(true); };
+  historico();
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+
+wrap.addEventListener('click', function(ev){
+  var a = ev.target.closest('a.rf'); if(!a) return;
+  ev.preventDefault();
+  var el = document.getElementById('e' + a.dataset.ref); if(!el) return;
+  el.scrollIntoView({ behavior:'smooth', block:'center' });
+  el.classList.add('alvo'); setTimeout(function(){ el.classList.remove('alvo'); }, 1800);
+});
+
+function historico(){
+  var box = document.getElementById('hist'); if(!box) return;
+  chama({ acao:'historico' }).then(function(j){
+    if(!j || !j.ok){ box.innerHTML = '<div class="vazio">' + esc(ERROS[j && j.erro] || 'Não foi possível carregar.') + '</div>'; return; }
+    var l = j.historico || [];
+    if(!l.length){ box.innerHTML = '<div class="vazio">Nenhuma busca ainda.</div>'; return; }
+    box.innerHTML = l.map(function(x){
+      return '<div class="hist" data-id="' + esc(x.id) + '"><span class="q">' + esc(x.q) + '</span><span class="d">' + new Date(x.criado_em).toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit' }) + '</span></div>';
+    }).join('');
+    box.querySelectorAll('.hist').forEach(function(el){
+      el.onclick = function(){
+        wrap.innerHTML = '<div class="vazio">Abrindo…</div>';
+        chama({ acao:'abrir', id: el.dataset.id }).then(function(r){ if(r && r.ok){ document.getElementById('q').value = r.q; ATUAL = r; mostra(r); } else wrap.innerHTML = '<div class="msg erro">Não foi possível abrir.</div>'; });
+      };
+    });
+  });
+}
+
+function iniciar(){
+  wrap.innerHTML = '<div class="card"><div style="font-family:var(--fs);font-size:20px;margin-bottom:6px">O que você quer saber?</div>' +
+    '<div class="pq">Digite em português um remédio, exame, condição ou pergunta. A busca vai ao PubMed, à Cochrane, às revistas NEJM, Lancet, JAMA, BMJ e Nature Medicine e ao ClinicalTrials.gov, ordena pelo nível de evidência e escreve um resumo só com o que os estudos dizem, com a referência de cada frase.</div></div>' +
+    '<h2>Buscas anteriores</h2><div class="card" id="hist"><div class="vazio">Carregando…</div></div>';
+  historico();
+  setTimeout(function(){ try{ document.getElementById('q').focus(); }catch(e){} }, 300);
+}
+if(window.HAGAuth && window.HAGAuth.valid && window.HAGAuth.valid()) iniciar();
+else if(window.HAGAuth) window.HAGAuth.mount(iniciar);
+else iniciar();
+})();
+</script>
+</body>
+</html>
