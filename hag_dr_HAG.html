@@ -1478,8 +1478,10 @@ function centralBloco(pid, nome){
   var box = document.getElementById('pxCentral'); if(!box) return;
   box.innerHTML = '<h2>Central do paciente</h2><div class="vazio">Carregando…</div>';
   return Promise.all([ api('v_central_painel?select=token,aparelhos,ultimo_uso,docs_visiveis,ciclo&patient_id=eq.' + encodeURIComponent(pid)).catch(function(){ return []; }),
-                       api('patients?select=central_ocultar,central_liberada&id=eq.' + encodeURIComponent(pid)).catch(function(){ return []; }),
+                       api('patients?select=central_ocultar,central_liberada,refeicoes_fotos&id=eq.' + encodeURIComponent(pid)).catch(function(){ return []; }),
+                       api('v_refeicoes_resumo?select=fotos,ultima&patient_id=eq.' + encodeURIComponent(pid)).catch(function(){ return []; }),   /* HAG_REFEICOES_FOTOS_v1 */
                        rpc('hag_combinados_central', { p_patient: pid }).catch(function(){ return null; }) ]).then(function(r){   /* HAG_COMBINADOS_CENTRAL_v1 */
+    var RFR = (r[2] || [])[0] || null; r = [r[0], r[1], r[3]];   /* HAG_REFEICOES_FOTOS_v1: resumo das fotos; r[2] volta a ser os combinados */
     var b2 = document.getElementById('pxCentral'); if(!b2) return;
     var x = (r[0] || [])[0], pr = (r[1] || [])[0] || {}, oc = pr.central_ocultar || [];
     COC[pid] = oc.slice();
@@ -1496,6 +1498,8 @@ function centralBloco(pid, nome){
       + cmbLinha(r[2])   /* HAG_COMBINADOS_CENTRAL_v1 */
       + li('Gráficos de evolução', g ? 'aparecem para o paciente' : 'escondidos', '<button type="button" class="mini" data-cocult="evolucao" data-pid="' + id + '" data-nome="' + nm + '">' + (g ? 'Esconder' : 'Mostrar') + '</button>')
       + li('Peso', pe ? 'aparece' : 'escondido (músculo, gordura e visceral continuam)', '<button type="button" class="mini" data-cocult="peso" data-pid="' + id + '" data-nome="' + nm + '">' + (pe ? 'Esconder' : 'Mostrar') + '</button>')
+      + li('Fotos das refeições', (pr.refeicoes_fotos ? 'ligado: ele envia pela central' : 'desligado') + (RFR && RFR.fotos ? ' · ' + RFR.fotos + (RFR.fotos > 1 ? ' fotos guardadas' : ' foto guardada') + ', última de ' + dm(RFR.ultima) : ''),
+           (RFR && RFR.fotos ? '<button type="button" class="mini" data-crefver="' + id + '" data-nome="' + nm + '">Ver</button> ' : '') + '<button type="button" class="mini" data-crefl="' + (pr.refeicoes_fotos ? '0' : '1') + '" data-pid="' + id + '" data-nome="' + nm + '">' + (pr.refeicoes_fotos ? 'Desligar' : 'Ligar') + '</button>')   /* HAG_REFEICOES_FOTOS_v1 */
       + '<div class="acoes">' + (x.token
           ? '<button class="pri" data-cver="' + id + '" data-nome="' + nm + '">Ver como ele vê</button><button data-cdani="' + id + '" data-nome="' + nm + '" data-tk="' + esc(x.token) + '">Daniela manda o link</button><button data-ccopia="' + esc(x.token) + '">Copiar link</button><button data-cqr="' + esc(x.token) + '" data-nome="' + nm + '">QR na consulta</button>'
           : '<button class="pri" data-cgerar="' + id + '" data-nome="' + nm + '">Gerar link da central</button>') + '</div>'
@@ -1512,6 +1516,41 @@ function cmbLinha(c){
   }
   if(c.motivo === 'contrato_anterior') return li('Nossos combinados', 'Não se aplica: contratou antes de 21/11, segue o canal combinado na venda');
   return '';
+}
+/* HAG_REFEICOES_FOTOS_v1 (15/12/2026), decisao do Dr.: o paciente envia a foto do prato pela central e o Dr. ve com ele na consulta.
+   Sem IA. Liga e desliga por paciente; desligar so para novos envios (as fotos guardadas continuam ate a validade).
+   As fotos saem sozinhas uma semana depois da consulta seguinte, no maximo com 90 dias (rotina diaria da central). */
+var REF_NOMES_DR = { cafe:'Café da manhã', lanche_manha:'Lanche da manhã', almoco:'Almoço', lanche_tarde:'Lanche da tarde', jantar:'Jantar', ceia:'Ceia', outro:'Outro momento' };
+function refeicoesLiga(pid, nome, v){
+  api('patients?id=eq.' + encodeURIComponent(pid), { method:'PATCH', headers:{ Prefer:'return=minimal' }, body: JSON.stringify({ refeicoes_fotos: !!v }) })
+    .then(function(){ aviso(v ? 'Fotos das refeições ligadas: o cartão já aparece na central dele' : 'Fotos das refeições desligadas'); centralBloco(pid, nome); })
+    .catch(function(e){ aviso('Não gravou: ' + e.message, true); });
+}
+function refeicoesVer(pid, nome){
+  var pn = String(nome || '').split(' ')[0];
+  folha('Refeições de ' + pn, '<div class="vazio">Carregando…</div>');
+  api('refeicoes_fotos?select=id,caminho,dia,refeicao,comentario,criado_em,visto_dr_em&patient_id=eq.' + encodeURIComponent(pid) + '&apagada_em=is.null&order=dia.desc,criado_em.desc&limit=120').then(function(L){
+    L = L || [];
+    if(!L.length){ document.getElementById('fCorpo').innerHTML = '<div class="vazio">Nenhuma foto guardada.</div>'; return; }
+    return fetch(URL_ + '/storage/v1/object/sign/refeicoes-paciente', { method:'POST', headers:{ apikey:KEY, Authorization:'Bearer ' + (token() || KEY), 'Content-Type':'application/json' },
+        body: JSON.stringify({ expiresIn: 900, paths: L.map(function(x){ return x.caminho; }) }) })
+      .then(function(r){ return r.json().then(function(j){ if(!r.ok || !Array.isArray(j)) throw new Error((j && (j.message || j.error)) || ('HTTP ' + r.status)); return j; }); })
+      .then(function(j){
+        var url = {}; j.forEach(function(x){ if(x && x.path && x.signedURL) url[x.path] = URL_ + '/storage/v1' + (x.signedURL.charAt(0) === '/' ? '' : '/') + x.signedURL; });
+        var por = {}, ordem = []; L.forEach(function(x){ if(!por[x.dia]){ por[x.dia] = []; ordem.push(x.dia); } por[x.dia].push(x); });
+        var novas = L.filter(function(x){ return !x.visto_dr_em; }).length;
+        var h = '<div class="meta" style="margin-bottom:10px">' + L.length + (L.length > 1 ? ' fotos' : ' foto') + (novas ? ' · ' + novas + (novas > 1 ? ' novas' : ' nova') : '') + '. Toque na foto para ver grande. Saem sozinhas uma semana depois da consulta seguinte.</div>';
+        ordem.forEach(function(dia){
+          h += '<h2 style="margin:14px 0 8px">' + esc(dm(dia)) + ' · ' + por[dia].length + (por[dia].length > 1 ? ' fotos' : ' foto') + '</h2><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">'
+            + por[dia].map(function(x){ var u = url[x.caminho] || '', hr = x.criado_em ? new Date(x.criado_em).toLocaleTimeString('pt-BR', { timeZone:'America/Sao_Paulo', hour:'2-digit', minute:'2-digit' }) : '';
+                return '<div class="card" style="padding:0;overflow:hidden;margin:0">' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="" loading="lazy" style="display:block;width:100%;aspect-ratio:1/1;object-fit:cover"></a>' : '<div class="vazio" style="padding:20px">sem imagem</div>')
+                  + '<div style="padding:7px 9px;font-size:12.5px;line-height:1.35"><b>' + esc(REF_NOMES_DR[x.refeicao] || 'Refeição') + '</b> ' + esc(hr) + (!x.visto_dr_em ? ' <span class="logistica">nova</span>' : '') + (x.comentario ? '<div class="sub">' + esc(x.comentario) + '</div>' : '') + '</div></div>'; }).join('') + '</div>';
+        });
+        document.getElementById('fCorpo').innerHTML = h;
+        var ids = L.filter(function(x){ return !x.visto_dr_em; }).map(function(x){ return x.id; });
+        if(ids.length) api('refeicoes_fotos?id=in.(' + ids.join(',') + ')', { method:'PATCH', headers:{ Prefer:'return=minimal' }, body: JSON.stringify({ visto_dr_em: new Date().toISOString() }) }).catch(function(){});
+      });
+  }).catch(function(e){ document.getElementById('fCorpo').innerHTML = '<div class="vazio">Não carregou: ' + esc(e.message) + '</div>'; });
 }
 function centralLibera(pid, nome, v){
   api('patients?id=eq.' + encodeURIComponent(pid), { method:'PATCH', headers:{ Prefer:'return=minimal' }, body: JSON.stringify({ central_liberada: !!v }) })
@@ -1799,6 +1838,8 @@ document.addEventListener('click', function(e){
   if((a = t.closest('[data-cozlib]'))){ cozinhaLibera(a.getAttribute('data-pid'), a.getAttribute('data-nome'), a.getAttribute('data-item'), a.getAttribute('data-cozlib') === '1'); return; }
   if((a = t.closest('[data-clib]'))){ centralLibera(a.getAttribute('data-pid'), a.getAttribute('data-nome'), a.getAttribute('data-clib') === '1'); return; }
   if((a = t.closest('[data-cocult]'))){ centralOculta(a.getAttribute('data-pid'), a.getAttribute('data-nome'), a.getAttribute('data-cocult')); return; }
+  if((a = t.closest('[data-crefl]'))){ refeicoesLiga(a.getAttribute('data-pid'), a.getAttribute('data-nome'), a.getAttribute('data-crefl') === '1'); return; }   /* HAG_REFEICOES_FOTOS_v1 */
+  if((a = t.closest('[data-crefver]'))){ refeicoesVer(a.getAttribute('data-crefver'), a.getAttribute('data-nome')); return; }
   /* HAG_DR_PENDENCIA_ACOES_v1 (01/12/2026) */
   if((a = t.closest('[data-pr-assinei]'))){ pendPrAssinei(a.getAttribute('data-pr-assinei')); return; }
   if((a = t.closest('[data-pr-dispensa-todos]'))){ pendPrDispensa(a.getAttribute('data-pr-dispensa-todos').split(',')); return; }
