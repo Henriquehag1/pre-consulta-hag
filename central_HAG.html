@@ -325,6 +325,22 @@ h2{font-family:var(--d);font-weight:400;font-size:24px;line-height:1.15;margin:0
 .cmb-pend .sv svg{width:18px;height:18px;stroke:var(--conhaque);fill:none;stroke-width:1.6}
 .cmb-folha .msg:empty{display:none}
 .cmb-feito svg{width:18px;height:18px;stroke:var(--conhaque);fill:none;stroke-width:1.6}
+/* HAG_REFEICOES_FOTOS_v1 */
+.refops{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.refops label{position:relative}
+.refops input{position:absolute;opacity:0;pointer-events:none}
+.refops span{display:inline-block;border:1px solid var(--fio);border-radius:99px;padding:8px 13px;font-size:14px;color:var(--suave);background:#fff;cursor:pointer}
+.refops input:checked+span{background:var(--choc);border-color:var(--choc);color:var(--linho)}
+.refprev{display:none;margin-top:12px;width:100%;max-height:320px;object-fit:cover;border-radius:6px;border:1px solid var(--fio)}
+.refgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+.refit{border:1px solid var(--fio);border-radius:6px;overflow:hidden;background:#fff}
+.refit img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;background:var(--linho)}
+.refit .rq{padding:8px 9px 9px;font-size:13px;color:var(--suave);line-height:1.35}
+.refit .rq b{display:block;color:var(--tinta);font-weight:600;font-size:13.5px}
+.refit .rx{display:block;margin-top:6px;background:none;border:0;padding:0;font:inherit;font-size:12.5px;color:#8a2e2e;cursor:pointer;text-decoration:underline}
+.refaviso{border-left:3px solid var(--camurca);background:var(--papel);padding:12px 14px;font-size:14.5px;line-height:1.5;color:var(--suave);margin-top:4px}
+.refaviso label{display:flex;gap:10px;align-items:flex-start;margin-top:10px;color:var(--tinta)}
+.refaviso input{margin-top:3px;width:18px;height:18px;flex:0 0 auto}
 </style>
 </head>
 <body>
@@ -582,7 +598,8 @@ var IC={
   /* HAG_CENTRAL_NIVEL2_v1 */
   nf:'<svg viewBox="0 0 24 24"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2Z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/></svg>',
   sino:'<svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15Z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>',
-  inj:'<svg viewBox="0 0 24 24"><path d="m15 4 5 5M17.5 6.5 9 15l-3-3 8.5-8.5M6 12l-2.5 2.5M9 15l-2.5 2.5M4.5 19.5l2-2"/></svg>'
+  inj:'<svg viewBox="0 0 24 24"><path d="m15 4 5 5M17.5 6.5 9 15l-3-3 8.5-8.5M6 12l-2.5 2.5M9 15l-2.5 2.5M4.5 19.5l2-2"/></svg>',
+  cam:'<svg viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.3L9.5 4.8h5L16.2 7h2.3A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5Z"/><circle cx="12" cy="13" r="3.5"/></svg>'   /* HAG_REFEICOES_FOTOS_v1 */
 };
 var MAPA={pinheiros:'Av. Brigadeiro Faria Lima, 1461, São Paulo',tatuape:'R. Vilela, 665, Tatuapé, São Paulo'};
 function diasAte(iso){ var a=new Date(new Date().toLocaleString('en-US',{timeZone:'America/Sao_Paulo'})); a.setHours(12,0,0,0); return Math.round((new Date(iso+'T12:00:00')-a)/864e5); }
@@ -941,6 +958,9 @@ function painel(d){
   var XN=(d.extra||{}), nN=(XN.notas||[]).length, nE=(XN.notas_ano||{}).emitidas||0;   /* HAG_CENTRAL_NIVEL2_v1 */
   if(nN||nE) cards.push('<button class="plano" id="cNf"><span class="ic">'+IC.nf+'</span><span class="t">Notas fiscais</span><span class="q">'+(nN?nN+(nN>1?' notas':' nota'):nE+(nE>1?' emitidas em ':' emitida em ')+esc(XN.notas_ano.ano))+'</span><span class="a">Ver</span></button>');
   var cmbC=cmbCartao(d); if(cmbC) cards.push(cmbC);   /* HAG_COMBINADOS_CENTRAL_v1 */
+  /* HAG_REFEICOES_FOTOS_v1 (15/12/2026): so aparece para quem o Dr. ligou o recurso */
+  var RF=d.refeicoes||null;
+  if(RF) cards.push('<button class="plano" id="cRef"><span class="ic">'+IC.cam+'</span><span class="t">Fotos das refeições</span><span class="q">'+(RF.hoje?RF.hoje+(RF.hoje>1?' fotos hoje':' foto hoje'):RF.fotos?RF.fotos+(RF.fotos>1?' fotos guardadas':' foto guardada'):'Mostre ao Dr. o que você come')+'</span><span class="a">Ver</span></button>');
   cards.push('<button class="plano" id="cEx"><span class="ic">'+IC.ex+'</span><span class="t">Exames</span><span class="q">'+(g.exame.length?g.exame.length+(g.exame.length>1?' arquivos':' arquivo'):'Envie seus exames por aqui')+'</span><span class="a">Ver</span></button>');
   h+='<div class="planos n'+cards.length+'">'+cards.join('')+'</div>';
   if(!g.plano_tratamento.length&&!g.plano_alimentar.length&&!g.receita.length) h+='<p class="exnota">Os seus planos e receitas aparecem aqui assim que o Dr. Henrique concluir o seu plano.</p>';
@@ -963,6 +983,7 @@ function painel(d){
   var csk=$('#cSnk'); if(csk) csk.onclick=function(){ telaSnacks(d); };   /* HAG_SNACKS_v1 */
   var crc=$('#cRec'); if(crc) crc.onclick=function(){ telaRecuperacao(d); };   /* HAG_RECUPERACAO_CENTRAL_v1 */
   var cex=$('#cEx'); if(cex) cex.onclick=function(){ telaExames(d); };
+  var crf=$('#cRef'); if(crf) crf.onclick=function(){ telaRefeicoes(d); };   /* HAG_REFEICOES_FOTOS_v1 */
   var cxp=$('#cExp'); if(cxp) cxp.onclick=function(){ telaExp(d,0); };   /* HAG_EXAMES_EXPLICADOS_v1 */
   var cnf=$('#cNf'); if(cnf) cnf.onclick=function(){ telaNotas(d); };   /* HAG_CENTRAL_NIVEL2_v1 */
   var crl=$('#cRel'); if(crl) crl.onclick=function(){ telaRelatorios(d); };   /* HAG_RELATORIOS_v1 */
@@ -1355,6 +1376,104 @@ function formExame(d){
             +'<button class="btn" id="exMais">Enviar outro</button><button class="btn claro" id="exFim">Ver meus exames</button>';
           var volta=function(fn){ api({acao:'dados',token:TOKEN,sessao:SESSAO}).then(function(x){ var nd=(x&&x.ok&&x.dados)||d; fn(nd); }); };
           $('#exMais').onclick=function(){ volta(formExame); }; $('#exFim').onclick=function(){ volta(function(nd){ painel(nd); var ce=$('#cEx'); if(ce) ce.click(); }); };
+        });
+      });
+    }).catch(function(){ falha(); });
+  };
+}
+
+/* HAG_REFEICOES_FOTOS_v1 (15/12/2026), decisao do Dr.: o paciente envia a foto do prato e o Dr. ve com ele na consulta.
+   Sem IA e sem conta de calorias. A foto e reduzida aqui no celular (lado maior 1280 px, JPEG) antes de subir.
+   As fotos saem sozinhas uma semana depois da consulta seguinte (no maximo 90 dias), e o paciente apaga quando quiser. */
+var REF_NOMES={cafe:'Café da manhã',lanche_manha:'Lanche da manhã',almoco:'Almoço',lanche_tarde:'Lanche da tarde',jantar:'Jantar',ceia:'Ceia',outro:'Outro momento'};
+function refPadrao(){ var a=new Date(new Date().toLocaleString('en-US',{timeZone:'America/Sao_Paulo'})), m=a.getHours()*60+a.getMinutes();
+  return m<600?'cafe':m<690?'lanche_manha':m<900?'almoco':m<1080?'lanche_tarde':m<1290?'jantar':'ceia'; }
+function refDia(iso){ var h=new Date(new Date().toLocaleString('en-US',{timeZone:'America/Sao_Paulo'})); h.setHours(12,0,0,0);
+  var n=Math.round((h-new Date(iso+'T12:00:00'))/864e5); return n===0?'Hoje':n===1?'Ontem':dataBR(iso); }
+function telaRefeicoes(d){
+  var RF=d.refeicoes||{};
+  var topo='<p class="sub">Fotografe o prato antes de comer. O Dr. Henrique vê as fotos com você na consulta. Elas não são avaliadas na hora: se tiver dúvida, fale com a equipe.</p>';
+  if(VER){ telaSub(d,'Seu plano','Fotos das <em>refeições</em>.',topo+'<p class="exnota">O paciente envia e vê as fotos aqui. Você vê as fotos dele na ficha do HAG Dr, em Central do paciente.</p>'); return; }
+  telaSub(d,'Seu plano','Fotos das <em>refeições</em>.',topo+'<button class="btn" id="bRefEnv">Enviar uma foto</button><div id="refLista"><div class="card"><p class="vazio">Carregando suas fotos…</p></div></div>'
+    +'<p class="exnota">As fotos ficam guardadas com segurança, só você e o Dr. Henrique têm acesso, e são apagadas sozinhas uma semana depois da sua próxima consulta.</p>');
+  $('#bRefEnv').onclick=function(){ formRefeicao(d); };
+  api({acao:'refeicoes',token:TOKEN,sessao:SESSAO}).then(function(r){
+    var box=$('#refLista'); if(!box) return;
+    if(r.fechado) return fechado(r.motivo);
+    if(!r.ok){ if(r.erro==='sessao'){ ls.del('hagcentral.s'); return inicio(); } box.innerHTML='<div class="card"><p class="vazio">Não foi possível carregar as fotos agora.</p></div>'; return; }
+    var L=r.itens||[];
+    if(!L.length){ box.innerHTML='<div class="card"><p class="vazio">Nenhuma foto ainda. Toque em Enviar uma foto na próxima refeição.</p></div>'; return; }
+    var por={}, ordem=[];
+    L.forEach(function(x){ if(!por[x.dia]){ por[x.dia]=[]; ordem.push(x.dia); } por[x.dia].push(x); });
+    box.innerHTML=ordem.map(function(dia){
+      return '<div class="card lst"><div class="grupo">'+esc(refDia(dia))+' · '+por[dia].length+(por[dia].length>1?' fotos':' foto')+'</div><div class="refgrid">'
+        +por[dia].map(function(x){ var hr=x.criado_em?new Date(x.criado_em).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'}):'';
+          return '<div class="refit">'+(x.url?'<img src="'+esc(x.url)+'" alt="'+esc(REF_NOMES[x.refeicao]||'Refeição')+'" loading="lazy">':'')
+            +'<div class="rq"><b>'+esc(REF_NOMES[x.refeicao]||'Refeição')+'</b>'+esc(hr)+(x.comentario?' · '+esc(x.comentario):'')
+            +'<button class="rx" data-refapaga="'+esc(x.id)+'">Apagar</button></div></div>'; }).join('')+'</div></div>';
+    }).join('');
+    box.querySelectorAll('[data-refapaga]').forEach(function(b){ b.onclick=function(){
+      if(b.getAttribute('data-ok')!=='1'){ b.setAttribute('data-ok','1'); b.textContent='Toque de novo para apagar'; return; }
+      b.disabled=true; b.textContent='Apagando…';
+      api({acao:'refeicao_apagar',token:TOKEN,sessao:SESSAO,id:b.getAttribute('data-refapaga')}).then(function(k){
+        if(k&&k.ok){ var it=b.closest('.refit'); if(it) it.remove(); if(RF.fotos) RF.fotos--; } else { b.disabled=false; b.textContent='Não apagou. Tente de novo'; }
+      }).catch(function(){ b.disabled=false; b.textContent='Não apagou. Tente de novo'; });
+    }; });
+  }).catch(function(){ var box=$('#refLista'); if(box) box.innerHTML='<div class="card"><p class="vazio">Sem conexão agora. Tente de novo em instantes.</p></div>'; });
+}
+/* reduz a foto no proprio aparelho: lado maior 1280 px, JPEG; tenta qualidade menor se passar de 1,8 MB */
+function refReduz(f){
+  var carrega=function(){
+    if(window.createImageBitmap){ return createImageBitmap(f,{imageOrientation:'from-image'}).catch(function(){ return createImageBitmap(f); }).catch(function(){ return viaImg(); }); }
+    return viaImg();
+  };
+  var viaImg=function(){ return new Promise(function(ok,nao){ var u=URL.createObjectURL(f), im=new Image(); im.onload=function(){ ok(im); }; im.onerror=function(){ URL.revokeObjectURL(u); nao(new Error('ler')); }; im.src=u; }); };
+  return carrega().then(function(im){
+    var w=im.width, h=im.height, k=Math.min(1, 1280/Math.max(w,h)); if(!w||!h) throw new Error('ler');
+    var c=document.createElement('canvas'); c.width=Math.round(w*k); c.height=Math.round(h*k);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    var bl=function(q){ return new Promise(function(ok){ c.toBlob(function(b){ ok(b); },'image/jpeg',q); }); };
+    return bl(0.8).then(function(b){ return b&&b.size>1.8*1024*1024?bl(0.6):b; }).then(function(b){ if(!b) throw new Error('ler'); return b; });
+  });
+}
+function formRefeicao(d){
+  window.scrollTo(0,0);
+  var RF=d.refeicoes||{}, pad=refPadrao();
+  tela.innerHTML='<button class="link" id="refV">‹ Voltar</button><p class="rot" style="margin-top:10px">Fotos das refeições</p><h1>Enviar uma foto.</h1><p class="sub">Tire a foto do prato inteiro, de cima, antes de começar a comer.</p>'
+    +(RF.consentiu?'':'<div class="refaviso"><b>Antes da primeira foto.</b> As fotos ficam guardadas com segurança e só você e o Dr. Henrique têm acesso. Elas são apagadas sozinhas uma semana depois da sua próxima consulta, no máximo em 90 dias, e você pode apagar qualquer foto quando quiser. As fotos não são avaliadas na hora: o Dr. Henrique vê com você, na consulta.'
+      +'<label><input type="checkbox" id="refCons"><span>Entendi e quero enviar minhas fotos por aqui.</span></label></div>')
+    +'<div class="card"><label class="exl">Foto<input type="file" id="refArq" accept="image/*"></label><img class="refprev" id="refPrev" alt="Prévia da foto">'
+    +'<div class="exl">Qual refeição</div><div class="refops">'+Object.keys(REF_NOMES).map(function(k){ return '<label><input type="radio" name="refTipo" value="'+k+'"'+(k===pad?' checked':'')+'><span>'+REF_NOMES[k]+'</span></label>'; }).join('')+'</div>'
+    +'<label class="exl">Quer contar algo? (opcional)<input type="text" id="refCom" maxlength="140" placeholder="Ex.: restaurante por quilo, comi metade"></label>'
+    +'<button class="btn" id="refEnviar" style="margin-top:16px">Enviar</button><p class="msg" id="refMsg"></p></div>';
+  $('#refV').onclick=function(){ telaRefeicoes(d); };
+  var blob=null;
+  $('#refArq').onchange=function(){
+    var f=(this.files||[])[0], m=$('#refMsg'), pv=$('#refPrev'); blob=null; m.textContent=''; pv.style.display='none';
+    if(!f) return;
+    m.textContent='Preparando a foto…';
+    refReduz(f).then(function(b){ blob=b; m.textContent=''; pv.src=URL.createObjectURL(b); pv.style.display='block'; })
+      .catch(function(){ m.textContent='Não consegui ler esta foto. Tente tirar a foto de novo pela câmera.'; });
+  };
+  $('#refEnviar').onclick=function(){
+    var m=$('#refMsg'), bt=$('#refEnviar'), cons=$('#refCons');
+    if(!RF.consentiu&&!(cons&&cons.checked)){ m.textContent='Marque que entendeu como as fotos são guardadas.'; return; }
+    if(!blob){ m.textContent=($('#refArq').files||[]).length?'Espere a foto terminar de preparar.':'Escolha ou tire a foto.'; return; }
+    var tipoSel=(tela.querySelector('input[name="refTipo"]:checked')||{}).value||'outro', consentir=!RF.consentiu;
+    bt.disabled=true; bt.textContent='Enviando…'; m.textContent='';
+    var falha=function(t){ bt.disabled=false; bt.textContent='Enviar'; m.textContent=t||'Não foi possível enviar agora. Tente de novo em alguns minutos.'; };
+    api({acao:'refeicao_url',token:TOKEN,sessao:SESSAO,tipo:'image/jpeg',tamanho:blob.size,consentir:consentir}).then(function(r){
+      if(r.fechado) return fechado(r.motivo);
+      if(!r.ok){ if(r.erro==='sessao'){ ls.del('hagcentral.s'); return inicio(); }
+        return falha(r.erro==='desligado'?'O envio de fotos foi desligado pelo consultório.':r.erro==='limite'?'Você já enviou '+(RF.limite_dia||12)+' fotos hoje. Amanhã libera de novo.':r.erro==='tamanho'?'A foto ficou grande demais. Tente outra.':r.erro==='consentimento'?'Marque que entendeu como as fotos são guardadas.':null); }
+      return fetch(r.url,{method:'PUT',headers:{'Content-Type':'image/jpeg','x-upsert':'false'},body:blob}).then(function(up){
+        if(!up.ok) return falha();
+        return api({acao:'refeicao_ok',token:TOKEN,sessao:SESSAO,path:r.path,refeicao:tipoSel,comentario:$('#refCom').value||'',consentir:consentir}).then(function(k){
+          if(!k.ok) return falha();
+          RF.consentiu=true; RF.hoje=(RF.hoje||0)+1; RF.fotos=(RF.fotos||0)+1;
+          tela.innerHTML='<p class="rot">Fotos das refeições</p><h1>Foto guardada.</h1><p class="sub">O Dr. Henrique vê com você na próxima consulta.</p>'
+            +'<button class="btn" id="refMais">Enviar outra</button><button class="btn claro" id="refFim">Ver minhas fotos</button>';
+          $('#refMais').onclick=function(){ formRefeicao(d); }; $('#refFim').onclick=function(){ telaRefeicoes(d); };
         });
       });
     }).catch(function(){ falha(); });
