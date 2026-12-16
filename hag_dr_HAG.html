@@ -1077,7 +1077,8 @@ function nfsMarca(){
 /* ── 4. BUSCA DE PACIENTE ────────────────────────────────────────────── */
 function carregaPacs(){
   if(PACS) return Promise.resolve(PACS);
-  return api('patients?select=id,nome,plano,status,proxima&or=(interno.is.null,interno.eq.false)&order=nome.asc&limit=1000').then(function(l){ PACS = l || []; return PACS; });
+  /* HAG_DR_BUSCA_INTERNO_v1 (16/12/2026): perfil interno com pessoal_na_lista = true entra na busca, igual ao sistema principal (01_nucleo.js). O Dr. testava a Central como paciente e nao achava o proprio perfil. */
+  return api('patients?select=id,nome,plano,status,proxima&or=(interno.is.null,interno.eq.false,pessoal_na_lista.eq.true)&order=nome.asc&limit=1000').then(function(l){ PACS = l || []; return PACS; });
 }
 function semAcento(s){ return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
 function busca(alvo){
