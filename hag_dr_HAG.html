@@ -44,7 +44,7 @@ window.HAG_EXIGIR_LOGIN=true;
 :root{--navy:#33251E;--navy2:#4A3A30;--gold:#B98A5E;--gold2:#8C4F2B;--gold-bg:#F4EADC;--line:#E3D8C8;--ink:#221A16;--ink2:#5C5048;--ink3:#8F8274;
       --bg:#F4EEE5;--card:#ffffff;--sombra:0 1px 2px rgba(34,26,22,.05),0 6px 18px rgba(34,26,22,.06);
       --verde:#2F6B4A;--verde-bg:#e4f1e9;--verm:#a3322f;--verm-bg:#f9e6e5;--amb:#8C4F2B;--amb-bg:#F4EADC;--azul:#6E4A2E;--azul-bg:#F1E6D8;
-      --fm:ui-monospace,'SF Mono',Menlo,monospace;--fs:'Bodoni Moda','New York',Georgia,serif;--r:16px}
+      --fm:ui-monospace,'SF Mono',Menlo,monospace;--fs:'Playfair Display','New York',Georgia,serif;--r:16px}
 /* HAG_MARCA_2026_ESCURO_v1 (12/11/2026): o Dr. viu o app "todo em azul". O modo escuro e os acentos ainda eram da paleta antiga
    (ardósia e azul); viraram os tons quentes da marca 2026 (couro, conhaque, linho). Verde e vermelho seguem como sinal de estado. */
 @media (prefers-color-scheme: dark){
@@ -221,8 +221,8 @@ details.czg[open]>summary::after{transform:rotate(90deg)}
 button.mini.conf{background:var(--gold);border-color:var(--gold);color:#fff}
 #czgr[hidden]{display:none}
 </style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..600&family=Hanken+Grotesk:ital,wght@0,300..700;1,300..500&family=Jost:wght@400..600&display=swap"><style id="hag-telas-marca-2026">/* HAG_TELAS_MARCA_2026_v1 */ .brand-mark{background:#33251E!important;border:none!important;color:#B98A5E!important}.brand-mark .hag-mono{height:54%;width:auto;display:block}.ctr-mark{width:auto!important;height:44px!important}.ctr-mark .hag-mono{height:100%;width:auto}.hex{width:auto!important;height:30px!important}.hex .hag-mono{height:100%;width:auto}.shex{width:auto!important;height:34px!important}.shex .hag-mono{height:100%;width:auto}</style>
-</head>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..700;1,400..700&family=Hanken+Grotesk:ital,wght@0,300..700;1,300..500&family=Jost:wght@400..600&display=swap"><style id="hag-telas-marca-2026">/* HAG_TELAS_MARCA_2026_v1 */ .brand-mark{background:#33251E!important;border:none!important;color:#B98A5E!important}.brand-mark .hag-mono{height:54%;width:auto;display:block}.ctr-mark{width:auto!important;height:44px!important}.ctr-mark .hag-mono{height:100%;width:auto}.hex{width:auto!important;height:30px!important}.hex .hag-mono{height:100%;width:auto}.shex{width:auto!important;height:34px!important}.shex .hag-mono{height:100%;width:auto}</style>
+<style>/* HAG_MARCA_PLAYFAIR_NUM_v1: numerais alinhados na Playfair */*{font-variant-numeric:lining-nums}</style></head>
 <body>
 <header class="top"><div class="eye">HAG DR · MÉTODO HAG</div><div class="tl"><h1 id="titAba">Agenda</h1><a class="evid" href="evidencia_HAG.html" aria-label="Evidência científica"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"/></svg></a><button type="button" id="buscar" aria-label="Buscar paciente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button><button type="button" id="recarregar" aria-label="Atualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></div><div class="dt" id="hojeDt"></div></header>
 <div class="wrap" id="wrap"><div class="vazio">Carregando…</div></div>
