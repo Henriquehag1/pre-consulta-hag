@@ -855,10 +855,22 @@ function cmbFolha(d){
     });
   };
 }
+/* HAG_RECESSO_FIM_ANO_v1 (21/12/2026, pedido do Dr.: avisar o recesso de fim de ano a todos): aviso geral no topo da Central,
+   lido de central_aviso_geral() (hag_config 'central_aviso', com início e fim). Sem dado de paciente; para um aviso novo
+   basta trocar o registro no banco. */
+var AVISO_G=null, AVISO_G_ok=false;
+function avisoGeralHTML(){ var a=AVISO_G; if(!a||!a.titulo) return ''; return '<div class="aviso" style="margin:14px 0 4px;border-left-color:#8C4F2B"><b>'+esc(a.titulo)+'.</b> '+esc(a.texto||'')+(a.nota?'<br><span style="font-size:13px">'+esc(a.nota)+'</span>':'')+'</div>'; }
+function carregaAvisoGeral(){
+  if(AVISO_G_ok) return; AVISO_G_ok=true;
+  try{ fetch(FN.replace(/\/functions\/v1\/.*$/,'')+'/rest/v1/rpc/central_aviso_geral',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY},body:'{}'})
+    .then(function(r){ return r.ok?r.json():null; })
+    .then(function(a){ AVISO_G=a; var el=document.getElementById('avisoGeral'); if(el) el.innerHTML=avisoGeralHTML(); })
+    .catch(function(){}); }catch(e){}
+}
 function painel(d){
-  d=d||{}; var L=d.links||{};
+  d=d||{}; var L=d.links||{}; carregaAvisoGeral();
   var h=VOLTA_DR+(VER?'<div class="aviso" style="margin:0 0 14px;border-left-color:#8C4F2B"><b>Visualização da equipe.</b> É assim que o paciente vê a central. Nada aqui fica registrado como acesso dele.</div>':'')
-    +'<p class="rot">Seu acompanhamento</p><h1>Olá, '+esc(d.nome||'')+'.</h1>';
+    +'<p class="rot">Seu acompanhamento</p><h1>Olá, '+esc(d.nome||'')+'.</h1>'+'<div id="avisoGeral">'+avisoGeralHTML()+'</div>';   /* HAG_RECESSO_FIM_ANO_v1 */
   if(d.ciclo){ h+=progresso(d.ciclo,d)||('<p class="sub">'+esc(nomeCiclo(d.ciclo.tipo))+(d.ciclo.fim?' · até '+dataBR(d.ciclo.fim):'')+'</p>'); }
   h+=cmbTopoHTML(d);   /* HAG_COMBINADOS_CENTRAL_v1 */
 
