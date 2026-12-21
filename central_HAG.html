@@ -859,12 +859,15 @@ function cmbFolha(d){
    lido de central_aviso_geral() (hag_config 'central_aviso', com início e fim). Sem dado de paciente; para um aviso novo
    basta trocar o registro no banco. */
 var AVISO_G=null, AVISO_G_ok=false;
+/* HAG_RECESSO_CHECKIN_v1 (21/12/2026): no recesso o check-in segue aberto, mas o paciente sabe que o Dr. lê tudo na volta. Texto vem de hag_config.central_aviso (campo checkin). */
+function ckRecessoTxt(){ return (AVISO_G&&AVISO_G.checkin)||''; }
+function ckRecessoAplica(){ var t=ckRecessoTxt(); if(!t) return; var e=document.querySelectorAll('[data-ckq]'); for(var i=0;i<e.length;i++) e[i].textContent=t; }
 function avisoGeralHTML(){ var a=AVISO_G; if(!a||!a.titulo) return ''; return '<div class="aviso" style="margin:14px 0 4px;border-left-color:#8C4F2B"><b>'+esc(a.titulo)+'.</b> '+esc(a.texto||'')+(a.nota?'<br><span style="font-size:13px">'+esc(a.nota)+'</span>':'')+'</div>'; }
 function carregaAvisoGeral(){
   if(AVISO_G_ok) return; AVISO_G_ok=true;
   try{ fetch(FN.replace(/\/functions\/v1\/.*$/,'')+'/rest/v1/rpc/central_aviso_geral',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY},body:'{}'})
     .then(function(r){ return r.ok?r.json():null; })
-    .then(function(a){ AVISO_G=a; var el=document.getElementById('avisoGeral'); if(el) el.innerHTML=avisoGeralHTML(); })
+    .then(function(a){ AVISO_G=a; var el=document.getElementById('avisoGeral'); if(el) el.innerHTML=avisoGeralHTML(); ckRecessoAplica(); })
     .catch(function(){}); }catch(e){}
 }
 function painel(d){
@@ -890,12 +893,12 @@ function painel(d){
   if(CK.elegivel&&CK.periodo){
     var nomeP=CK.periodo==='trimestral'?'do trimestre':'do mês';
     if((CK.pendente&&!(nProx>=0&&nProx<=7))||VER){ ckAberto=CK.pendente&&!VER;
-      h+='<button class="ck" id="bCk"><span class="ic">'+IC.ok+'</span><span class="dt">'+SELO+'<span class="t">Check-in '+nomeP+'</span><span class="q">2 minutos · o Dr. Henrique acompanha por aqui</span></span><span class="sv">'+IC.seta+'</span></button>'; }
+      h+='<button class="ck" id="bCk"><span class="ic">'+IC.ok+'</span><span class="dt">'+SELO+'<span class="t">Check-in '+nomeP+'</span><span class="q" data-ckq>'+(ckRecessoTxt()||'2 minutos · o Dr. Henrique acompanha por aqui')+'</span></span><span class="sv">'+IC.seta+'</span></button>'; }
     else if(!CK.pendente) h+='<div class="ckfeito">'+IC.ok+'<span>Check-in '+nomeP+' feito. Obrigado.</span></div>';
   } else if(CK.elegivel){
     if(!JC.devida&&!balanco&&!VER){ h+='<div class="ckfeito">'+IC.ok+'<span>Check-in desta semana feito'+(CK.sequencia>1?' · '+CK.sequencia+' semanas seguidas':'')+(CK.cadencia==='quinzenal'?' · o próximo é em '+dataBR(JC.proxima).slice(0,5):'')+'</span></div>'; }
     else if(!JC.aberta&&!balanco&&!VER){ h+='<div class="ckfeito ckespera">'+IC.cal+'<span>Check-in da semana abre na segunda, '+dataBR(JC.proxima).slice(0,5)+'</span></div>'; }
-    else if(JC.devida||balanco||VER){ ckAberto=!VER; h+='<button class="ck" id="bCk"><span class="ic">'+IC.ok+'</span><span class="dt">'+SELO+'<span class="t">'+(balanco?'Balanço antes da consulta':'Check-in da semana')+'</span><span class="q">'+(balanco?'2 minutos · o Dr. Henrique lê antes de te ver':'1 minuto · o Dr. Henrique acompanha por aqui')+'</span></span><span class="sv">'+IC.seta+'</span></button>'; }
+    else if(JC.devida||balanco||VER){ ckAberto=!VER; h+='<button class="ck" id="bCk"><span class="ic">'+IC.ok+'</span><span class="dt">'+SELO+'<span class="t">'+(balanco?'Balanço antes da consulta':'Check-in da semana')+'</span><span class="q" data-ckq>'+(ckRecessoTxt()||(balanco?'2 minutos · o Dr. Henrique lê antes de te ver':'1 minuto · o Dr. Henrique acompanha por aqui'))+'</span></span><span class="sv">'+IC.seta+'</span></button>'; }
     else h+='<div class="ckfeito">'+IC.ok+'<span>Check-in desta semana feito'+(CK.sequencia>1?' · '+CK.sequencia+' semanas seguidas':'')+'</span></div>';
   }
 
@@ -1035,7 +1038,7 @@ function telaCheckin(d){
   var CINCO=['Nada','Pouco','Metade','Quase','Bem','Tudo'];
   var BAL=!!d._balanco;
   var h='<button class="link" id="ckV">‹ Voltar</button><p class="rot" style="margin-top:10px">'+(BAL?'Balanço antes da consulta':PER==='trimestral'?'Check-in do trimestre':PER==='mensal'?'Check-in do mês':'Check-in da semana')+'</p><h1>'+(BAL?'Como foi a <em>fase</em>?':PER==='trimestral'?'Como foram os <em>últimos meses</em>?':PER==='mensal'?'Como foi o <em>mês</em>?':'Como foi a <em>semana</em>?')+'</h1>'
-    +'<p class="sub">'+(P?'Perguntas do seu plano'+(P.data&&!P.teste?' de '+dataBR(P.data):'')+'. ':'')+(BAL||PER?'Leva 2 minutos.':'Leva 1 minuto.')+'</p>'
+    +'<p class="sub">'+(P?'Perguntas do seu plano'+(P.data&&!P.teste?' de '+dataBR(P.data):'')+'. ':'')+(BAL||PER?'Leva 2 minutos.':'Leva 1 minuto.')+'</p>'+(ckRecessoTxt()?'<div class="aviso" style="margin-top:12px;border-left-color:#8C4F2B">'+esc(ckRecessoTxt())+'</div>':'')   /* HAG_RECESSO_CHECKIN_v1 */
     +(VER?'<div class="aviso" style="margin-top:12px">Pré-visualização da equipe: é isto que o paciente responde. Nada é enviado.</div>':'');
   if(P){
     h+=escQ(['s_dieta','Alimentação',P.dieta?esc(P.dieta):'Seguiu o plano?',CINCO]);
@@ -1186,7 +1189,7 @@ function indLiga(d){
 function telaCheckinFeito(d, score, emerg){
   var CK=d.checkin||{}, hs=(CK.historico||[]);
   var barras=hs.map(function(c){ var p=Math.max(6,Math.min(100,+c.score||0)); return '<div class="b"><i style="height:'+p+'%"></i><span>'+dataBR(c.data).slice(0,5)+'</span></div>'; }).join('');
-  tela.innerHTML='<p class="rot">Check-in recebido</p><h1>Obrigado.</h1><p class="sub">O Dr. Henrique vê as suas respostas antes da próxima consulta.</p>'
+  tela.innerHTML='<p class="rot">Check-in recebido</p><h1>Obrigado.</h1><p class="sub">'+(ckRecessoTxt()&&AVISO_G.volta?'O Dr. Henrique lê as suas respostas na volta do recesso, a partir de '+dataBR(AVISO_G.volta).slice(0,5)+'.':'O Dr. Henrique vê as suas respostas antes da próxima consulta.')+'</p>'
     +(emerg?'<div class="aviso" style="margin-top:14px;border-left-color:#8a2e2e"><b>Se for intenso ou piorar, procure um pronto-atendimento.</b></div>':'')
     +(CK.cadencia==='quinzenal'?'<p class="sub" style="font-size:14px;margin-top:8px">Sua fase está estável: o próximo check-in vem em duas semanas.</p>':'')
     +(CK.periodo?'':'<div class="card"><div class="ckres"><div><b>'+(CK.sequencia||1)+'</b><span>'+((CK.sequencia||1)>1?'semanas seguidas':'semana')+'</span></div>'
