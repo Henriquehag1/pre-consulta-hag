@@ -29,7 +29,7 @@
   --line:#3A2C24; --gold:#C99A6B; --gold-ui:#C99A6B; --gold-soft:rgba(201,154,107,.14); --navy:#33251E; --on-navy:#EEE7DC;
   --good:#5DD39E; --warn:#F0B35A; --crit:#FF8A80; --good-bg:rgba(93,211,158,.12); --warn-bg:rgba(240,179,90,.13); --crit-bg:rgba(255,138,128,.12);
   --chart-1:#EEE7DC; --chart-2:#C99A6B; --chart-grid:#33251E; --btn:#C99A6B; --on-btn:#1A1411;
-  --display:"Bodoni Moda","Arial Narrow",sans-serif; --body:"Hanken Grotesk","Helvetica Neue",Arial,sans-serif; --mono:"Hanken Grotesk","Helvetica Neue",Arial,sans-serif;
+  --display:"Playfair Display","Arial Narrow",sans-serif; --body:"Hanken Grotesk","Helvetica Neue",Arial,sans-serif; --mono:"Hanken Grotesk","Helvetica Neue",Arial,sans-serif;
   --tile:#33251E; --rest:#F0B35A; color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -469,8 +469,8 @@ details.mais p{margin:0;font-size:13.5px;color:var(--ink-2);line-height:1.45}
 .pdia .it .video{grid-column:1/-1}
 .pdia .cab .kicker{margin:0}
 </style>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..600&family=Hanken+Grotesk:wght@300;400;500;600;700&family=Jost:wght@400;500;600&display=swap"><style id="hag-marca-2026">/* HAG_PAGINAS_MARCA_2026_v1 (10/11/2026): marca Henrique Alves, versão couro escuro */
-:root{--disp:'Bodoni Moda',Georgia,serif;--display:'Bodoni Moda',Georgia,serif;--body:'Hanken Grotesk','Helvetica Neue',Arial,sans-serif;--mono:'Hanken Grotesk','Helvetica Neue',Arial,sans-serif}
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..700;1,400..700&family=Hanken+Grotesk:wght@300;400;500;600;700&family=Jost:wght@400;500;600&display=swap"><style id="hag-marca-2026">/* HAG_PAGINAS_MARCA_2026_v1 (10/11/2026): marca Henrique Alves, versão couro escuro */
+:root{--disp:'Playfair Display',Georgia,serif;--display:'Playfair Display',Georgia,serif;--body:'Hanken Grotesk','Helvetica Neue',Arial,sans-serif;--mono:'Hanken Grotesk','Helvetica Neue',Arial,sans-serif}
 </style><style id="hag-ondas">/* HAG_TREINO_ONDAS_v1 e HAG_TREINO_SOCIAL_v1 (14/11/2026) */
 .perfilint{margin:10px 0 14px}.perfilint svg{width:100%;height:46px;display:block}
 /* HAG_TREINO_ETAPAS_v1 */
@@ -513,7 +513,7 @@ details.mais p{margin:0;font-size:13.5px;color:var(--ink-2);line-height:1.45}
 .medc{width:52px;height:52px;border-radius:50%;border:2px solid var(--muted);display:flex;align-items:center;justify-content:center;font:400 18px/1 var(--display)}.med.ok .medc{border-color:var(--gold);color:var(--gold);background:var(--gold-soft)}.med b{font-size:12.5px}
 .stvbtn{background:#FC4C02;color:#fff}
 </style>
-</head>
+<style>/* HAG_MARCA_PLAYFAIR_NUM_v1: numerais alinhados na Playfair */*{font-variant-numeric:lining-nums}</style></head>
 <body>
 <header class="top"><div class="in">
   <div class="toprow"><div class="brand">HAG <span style="color:var(--gold)">TREINO</span></div><button type="button" class="tema" id="btn-tema" aria-label="Usar tela clara"></button></div>
@@ -1002,13 +1002,13 @@ function imgDados(d, series, cardio, dur, data){
   return {nome:String(d.nome||"Treino"), data:data||HOJE(), semana:d.semana||null, km:Math.round(km*100)/100, seg, dur, series:fs.length, vol:Math.round(vol), exs, corrida};
 }
 /* HAG_TREINO_IMAGEM_v2 (14/11/2026). Pedido do Dr. Henrique: a imagem do treino com a identidade da marca nova
-   (monograma HA, Bodoni Moda com a unidade em italico na cor acento, Jost nos rotulos, fio fino, canto reto, sem sombra,
+   (monograma HA, Playfair Display com a unidade em italico na cor acento, Jost nos rotulos, fio fino, canto reto, sem sombra,
    couro e linho) e cinco modelos para a pessoa escolher, inspirados no ateliê e nao no Strava: Ficha de medida,
    Etiqueta de couro, Fita metrica, Frase e Assinatura. tom "claro" = texto linho para foto escura; "escuro" = tinta
    para foto clara. Sem nome e sem dado clinico, como na v1. Prototipo e analise: claude/hag-treino-imagem-modelos-strava-14-11-2026.md */
 const IMGM=(()=>{
 const MONO=new Path2D("M741.0 50.0V62.5H651.0V787.5H741.0V800.0H442.0V787.5H539.5V436.5H226.5V787.5H323.5V800.0H24.5V787.5H114.0V62.5H24.5V50.0H323.5V62.5H226.5V423.5H539.5V62.5H442.0V50.0Z M456.0 800.0 897.0 35.5H923.5L1018.5 800.0H896.5L832.5 171.0L470.0 800.0ZM374.5 800.0V787.5H594.5V800.0ZM781.5 800.0V787.5H1088.5V800.0ZM605.0 561.5V549.0H934.0V561.5Z");
-const D='"Bodoni Moda", Georgia, serif', T='"Hanken Grotesk", Arial, sans-serif', R='Jost, "Hanken Grotesk", Arial, sans-serif';
+const D='"Playfair Display", Georgia, serif', T='"Hanken Grotesk", Arial, sans-serif', R='Jost, "Hanken Grotesk", Arial, sans-serif';
 const DIAS=["domingo","segunda-feira","terça-feira","quarta-feira","quinta-feira","sexta-feira","sábado"], DIAC=["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
 const MESES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"], MES3=["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
 function pal(tom){ return tom==="escuro" ? {t:"#1A1411", a:"#8C4F2B", f:"rgba(26,20,17,.32)", s:"#6B5D50", fundo:"#EEE7DC", sup:"#F5F0E8"} : {t:"#EEE7DC", a:"#B98A5E", f:"rgba(238,231,220,.42)", s:"#D8CDBE", fundo:"#1A1411", sup:"#33251E"}; }
@@ -1086,7 +1086,7 @@ let IMG=null;   /* {m, tom, cv} */
 function imgDeSessao(h){ return imgDados({nome:h.dia||"Treino"}, (h.series||[]).map(x=>({...x, kg:+x.kg||0, reps:+x.reps||0})), (h.cardio||[]).map(c=>({...c, km:+c.km||0, seg:+c.seg||0})), +h.dur||0, h.data); }
 function imgAbrir(m0){
   const r=S.salvo, mm=m0||(r&&r.img); if(!mm) return; IMG={m:mm, tom:store.get("hagtreino.imgtom","claro"), mod:store.get("hagtreino.imgmod","ficha"), cv:null};   /* HAG_TREINO_IMAGEM_v2: modelo guardado no aparelho */
-  const pr=(document.fonts&&document.fonts.load)?Promise.all(['400 66px "Bodoni Moda"','italic 400 66px "Bodoni Moda"','500 20px Jost','300 100px "Hanken Grotesk"','500 26px "Hanken Grotesk"'].map(f=>document.fonts.load(f).catch(()=>{}))):Promise.resolve();
+  const pr=(document.fonts&&document.fonts.load)?Promise.all(['400 66px "Playfair Display"','italic 400 66px "Playfair Display"','500 20px Jost','300 100px "Hanken Grotesk"','500 26px "Hanken Grotesk"'].map(f=>document.fonts.load(f).catch(()=>{}))):Promise.resolve();
   pr.then(imgRender);
 }
 function imgRender(){
